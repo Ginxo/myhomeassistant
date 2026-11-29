@@ -1,0 +1,51 @@
+# /etc/systemd/system/ha-power-agent.service
+[Unit]
+Description=Home Assistant power agent (MQTT status, remote shutdown/suspend)
+Wants=network-online.target
+After=network-online.target dbus.service systemd-logind.service
+
+[Service]
+Type=exec
+User=ha-power-agent
+Group=ha-power-agent
+EnvironmentFile=/etc/ha-power-agent/env
+ExecStart=/usr/local/bin/ha-power-agent
+Restart=always
+RestartSec=5
+# SIGTERM -> agent publishes OFF (retained) and sends DISCONNECT.
+KillSignal=SIGTERM
+TimeoutStopSec=10
+
+# --- Required hardening ----------------------------------------------------
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=32M
+
+# --- Additional hardening (safe for a static Go binary using D-Bus) --------
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateDevices=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+UMask=0077
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
