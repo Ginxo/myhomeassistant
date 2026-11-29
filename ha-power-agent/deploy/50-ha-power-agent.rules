@@ -1,0 +1,29 @@
+// /etc/polkit-1/rules.d/50-ha-power-agent.rules
+//
+// Grants ONLY the system user "ha-power-agent" the logind power-off and
+// suspend actions, without authentication. Everything else falls through to
+// the default polkit policy (NOT_HANDLED), e.g. reboot/hibernate stay denied.
+//
+// Note: the sleep "delay" inhibitor taken by the agent
+// (org.freedesktop.login1.inhibit-delay-sleep) is allowed to any user by
+// logind's default policy, so it needs no rule here.
+
+polkit.addRule(function (action, subject) {
+    if (subject.user !== "ha-power-agent") {
+        return polkit.Result.NOT_HANDLED;
+    }
+
+    var allowed = {
+        "org.freedesktop.login1.power-off": true,
+        "org.freedesktop.login1.power-off-multiple-sessions": true,
+        "org.freedesktop.login1.power-off-ignore-inhibit": true,
+        "org.freedesktop.login1.suspend": true,
+        "org.freedesktop.login1.suspend-multiple-sessions": true,
+        "org.freedesktop.login1.suspend-ignore-inhibit": true
+    };
+
+    if (allowed[action.id] === true) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});
