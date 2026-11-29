@@ -33,7 +33,7 @@ install -d -o root -g root -m 0755 "$ENV_DIR"
 install -o root -g root -m 0644 deploy/env.example "$ENV_DIR/env.example"
 if [[ ! -e $ENV_FILE ]]; then
   install -o root -g root -m 0600 deploy/env.example "$ENV_FILE"
-  echo "    created $ENV_FILE from template — EDIT MQTT_USERNAME/MQTT_PASSWORD"
+  echo "    created $ENV_FILE from template — EDIT all required values (MQTT_BROKER, MQTT_USER, MQTT_PASSWORD, NODE_ID, ...)"
 else
   echo "    keeping existing $ENV_FILE"
 fi
@@ -63,7 +63,7 @@ fi
 echo "==> enable + (re)start"
 systemctl daemon-reload
 systemctl enable ha-power-agent.service
-if grep -q '^MQTT_PASSWORD=CHANGE_ME' "$ENV_FILE" || [[ $CONFIG_OK -ne 1 ]]; then
+if grep -qE '^[A-Z_]+="?CHANGE_ME' "$ENV_FILE" || [[ $CONFIG_OK -ne 1 ]]; then
   systemctl stop ha-power-agent.service 2>/dev/null || true
   echo "    NOT starting: fix credentials/config in $ENV_FILE (see env.example), then: sudo systemctl restart ha-power-agent"
 else

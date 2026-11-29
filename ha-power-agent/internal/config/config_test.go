@@ -7,24 +7,64 @@ import (
 	"time"
 )
 
-func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+// valid returns a complete env (all required variables) with overrides applied.
+func valid(over map[string]string) func(string) string {
+	m := map[string]string{
+		EnvBrokerURL: "tcp://broker.example:1883", EnvUsername: "test_user", EnvPassword: "pw",
+		EnvNodeID: "test_pc", EnvTopicPrefix: "test-prefix",
+		EnvDeviceName: "Test PC", EnvSuggestedArea: "Test Area",
+	}
+	for k, v := range over {
+		m[k] = v
+	}
+	return func(k string) string { return m[k] }
+}
 
-func TestDefaults(t *testing.T) {
-	cfg, err := Load(env(nil))
+func TestRequiredValuesAndOptionalDefaults(t *testing.T) {
+	cfg, err := Load(valid(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.BrokerURL != "tcp://192.168.87.42:1883" || cfg.NodeID != "workstation_main" ||
-		cfg.SuggestedArea != "Office Room" || cfg.TopicPrefix != "ha-power-agent" ||
-		cfg.DiscoveryPrefix != "homeassistant" || cfg.ClientID != "ha-power-agent-workstation_main" ||
+	if cfg.BrokerURL != "tcp://broker.example:1883" || cfg.Username != "test_user" || cfg.NodeID != "test_pc" ||
+		cfg.TopicPrefix != "test-prefix" || cfg.DeviceName != "Test PC" || cfg.SuggestedArea != "Test Area" ||
+		cfg.DiscoveryPrefix != "homeassistant" || cfg.ClientID != "ha-power-agent-test_pc" ||
 		cfg.KeepAlive != 30*time.Second || cfg.DryRun || cfg.LogLevel != slog.LevelInfo {
-		t.Fatalf("unexpected defaults: %+v", cfg)
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+}
+
+func TestMissingRequiredFails(t *testing.T) {
+	_, err := Load(func(string) string { return "" })
+	if err == nil {
+		t.Fatal("expected error with an empty environment")
+	}
+	for _, key := range Required {
+		if !strings.Contains(err.Error(), key) {
+			t.Errorf("error must name %s: %v", key, err)
+		}
+	}
+	for _, key := range Required {
+		t.Run(key, func(t *testing.T) {
+			if _, err := Load(valid(map[string]string{key: "  "})); err == nil || !strings.Contains(err.Error(), key) {
+				t.Fatalf("blank %s must fail naming it, err = %v", key, err)
+			}
+		})
+	}
+}
+
+func TestOldVariableNamesAreIgnored(t *testing.T) {
+	old := map[string]string{
+		"MQTT_BROKER_URL": "tcp://x:1883", "MQTT_USERNAME": "u", "MQTT_PASSWORD": "pw",
+		"HA_NODE_ID": "n", "HA_TOPIC_PREFIX": "p", "HA_DEVICE_NAME": "d", "HA_SUGGESTED_AREA": "a",
+	}
+	if _, err := Load(func(k string) string { return old[k] }); err == nil {
+		t.Fatal("old variable names must not satisfy the required set")
 	}
 }
 
 func TestOverridesAndPasswordPreserved(t *testing.T) {
-	cfg, err := Load(env(map[string]string{
-		EnvBrokerURL: "mqtt://broker.lan:1884", EnvUsername: "ha_agent", EnvPassword: " s3cr et ",
+	cfg, err := Load(valid(map[string]string{
+		EnvBrokerURL: "mqtt://broker.lan:1884", EnvPassword: " s3cr et ",
 		EnvTopicPrefix: "/pc/", EnvDryRun: "true", EnvLogLevel: "debug", EnvKeepAlive: "15",
 	}))
 	if err != nil {
@@ -42,16 +82,16 @@ func TestValidationErrors(t *testing.T) {
 	cases := map[string]map[string]string{
 		"bad node id":       {EnvNodeID: "work station"},
 		"wildcard prefix":   {EnvTopicPrefix: "pc/#"},
+		"slash-only prefix": {EnvTopicPrefix: "/"},
 		"bad scheme":        {EnvBrokerURL: "http://x:1883"},
 		"creds in url":      {EnvBrokerURL: "tcp://u:p@x:1883"},
-		"password no user":  {EnvPassword: "x"},
 		"bad bool":          {EnvDryRun: "maybe"},
 		"bad level":         {EnvLogLevel: "verbose"},
 		"keepalive too low": {EnvKeepAlive: "1"},
 	}
 	for name, m := range cases {
 		t.Run(name, func(t *testing.T) {
-			if _, err := Load(env(m)); err == nil {
+			if _, err := Load(valid(m)); err == nil {
 				t.Fatalf("expected error for %v", m)
 			}
 		})
@@ -59,19 +99,8 @@ func TestValidationErrors(t *testing.T) {
 }
 
 func TestErrorDoesNotLeakPassword(t *testing.T) {
-	_, err := Load(env(map[string]string{EnvPassword: "topsecret", EnvNodeID: "bad id"}))
+	_, err := Load(valid(map[string]string{EnvPassword: "topsecret", EnvNodeID: "bad id"}))
 	if err == nil || strings.Contains(err.Error(), "topsecret") {
 		t.Fatalf("err = %v", err)
-	}
-}
-
-func TestUsernameAlias(t *testing.T) {
-	cfg, err := Load(env(map[string]string{EnvUsernameAlias: "legacy", EnvPassword: "pw"}))
-	if err != nil || cfg.Username != "legacy" {
-		t.Fatalf("alias: cfg.Username=%q err=%v", cfg.Username, err)
-	}
-	cfg, err = Load(env(map[string]string{EnvUsername: "new", EnvUsernameAlias: "legacy", EnvPassword: "pw"}))
-	if err != nil || cfg.Username != "new" {
-		t.Fatalf("MQTT_USERNAME must win: cfg.Username=%q err=%v", cfg.Username, err)
 	}
 }

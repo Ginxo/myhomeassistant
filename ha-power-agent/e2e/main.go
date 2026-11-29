@@ -73,7 +73,12 @@ func (s *syncBuf) String() string              { s.mu.Lock(); defer s.mu.Unlock(
 
 func startAgent(bin string, out io.Writer) *exec.Cmd {
 	cmd := exec.Command(bin)
-	cmd.Env = []string{"MQTT_BROKER_URL=tcp://127.0.0.1:18830", "AGENT_DRY_RUN=true", "AGENT_LOG_LEVEL=debug"}
+	cmd.Env = []string{
+		"MQTT_BROKER=tcp://127.0.0.1:18830", "MQTT_USER=e2e", "MQTT_PASSWORD=e2e",
+		"NODE_ID=e2e_pc", "MQTT_PREFIX=ha-power-agent",
+		"HA_DEVICE_NAME=E2E PC", "HA_SUGGESTED_AREA=Lab",
+		"AGENT_DRY_RUN=true", "AGENT_LOG_LEVEL=debug",
+	}
 	cmd.Stdout, cmd.Stderr = out, out
 	if err := cmd.Start(); err != nil {
 		panic(err)
@@ -84,9 +89,9 @@ func startAgent(bin string, out io.Writer) *exec.Cmd {
 func main() {
 	bin := os.Args[1]
 	const (
-		status  = "ha-power-agent/workstation_main/status"
-		cmdOff  = "ha-power-agent/workstation_main/command/poweroff"
-		cmdSusp = "ha-power-agent/workstation_main/command/suspend"
+		status  = "ha-power-agent/e2e_pc/status"
+		cmdOff  = "ha-power-agent/e2e_pc/command/poweroff"
+		cmdSusp = "ha-power-agent/e2e_pc/command/suspend"
 	)
 
 	srv := mqtt.New(&mqtt.Options{InlineClient: true, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})

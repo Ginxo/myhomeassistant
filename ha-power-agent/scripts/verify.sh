@@ -38,11 +38,15 @@ envval() {
   printf '%s' "${v:-$2}"
 }
 
-BROKER=$(envval MQTT_BROKER_URL tcp://192.168.87.42:1883)
-MQTT_USER=$(envval MQTT_USERNAME "$(envval MQTT_USER "")")
+# Required in the env file (no defaults, the agent refuses to start without them).
+for key in MQTT_BROKER MQTT_USER MQTT_PASSWORD NODE_ID MQTT_PREFIX HA_DEVICE_NAME HA_SUGGESTED_AREA; do
+  [[ -n $(envval $key "") ]] || { echo "$ENV_FILE: missing required $key" >&2; exit 1; }
+done
+BROKER=$(envval MQTT_BROKER "")
+MQTT_USER=$(envval MQTT_USER "")
 MQTT_PASS=$(envval MQTT_PASSWORD "")
-PREFIX=$(envval HA_TOPIC_PREFIX ha-power-agent)
-NODE=$(envval HA_NODE_ID workstation_main)
+PREFIX=$(envval MQTT_PREFIX "")
+NODE=$(envval NODE_ID "")
 DISC=$(envval HA_DISCOVERY_PREFIX homeassistant)
 DRY=$(envval AGENT_DRY_RUN false)
 HOSTPORT=${BROKER#*://}; MQTT_HOST=${HOSTPORT%%:*}; MQTT_PORT=${HOSTPORT##*:}

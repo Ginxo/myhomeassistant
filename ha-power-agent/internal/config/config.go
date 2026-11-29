@@ -17,14 +17,13 @@ import (
 
 // Environment variable names.
 const (
-	EnvBrokerURL       = "MQTT_BROKER_URL"
-	EnvUsername        = "MQTT_USERNAME"
-	EnvUsernameAlias   = "MQTT_USER" // accepted for compatibility; MQTT_USERNAME wins
+	EnvBrokerURL       = "MQTT_BROKER"
+	EnvUsername        = "MQTT_USER"
 	EnvPassword        = "MQTT_PASSWORD"
 	EnvClientID        = "MQTT_CLIENT_ID"
 	EnvKeepAlive       = "MQTT_KEEPALIVE_SECONDS"
-	EnvNodeID          = "HA_NODE_ID"
-	EnvTopicPrefix     = "HA_TOPIC_PREFIX"
+	EnvNodeID          = "NODE_ID"
+	EnvTopicPrefix     = "MQTT_PREFIX"
 	EnvDiscoveryPrefix = "HA_DISCOVERY_PREFIX"
 	EnvDeviceName      = "HA_DEVICE_NAME"
 	EnvSuggestedArea   = "HA_SUGGESTED_AREA"
@@ -32,14 +31,16 @@ const (
 	EnvLogLevel        = "AGENT_LOG_LEVEL"
 )
 
-// Defaults match the target installation.
+// Required lists the variables that have no default: everything that
+// identifies a broker, an account or a machine must come from the env file.
+var Required = []string{
+	EnvBrokerURL, EnvUsername, EnvPassword, EnvNodeID,
+	EnvTopicPrefix, EnvDeviceName, EnvSuggestedArea,
+}
+
+// Defaults for the optional, installation-independent settings.
 const (
-	DefaultBrokerURL       = "tcp://192.168.87.42:1883"
-	DefaultNodeID          = "workstation_main"
-	DefaultTopicPrefix     = "ha-power-agent"
 	DefaultDiscoveryPrefix = "homeassistant"
-	DefaultDeviceName      = "Workstation Main"
-	DefaultSuggestedArea   = "Office Room"
 	DefaultKeepAlive       = 30 * time.Second
 )
 
@@ -72,15 +73,25 @@ func Load(getenv func(string) string) (Config, error) {
 		return def
 	}
 
+	var missing []string
+	for _, key := range Required {
+		if strings.TrimSpace(getenv(key)) == "" {
+			missing = append(missing, key)
+		}
+	}
+	if len(missing) > 0 {
+		return Config{}, fmt.Errorf("missing required environment variables: %s", strings.Join(missing, ", "))
+	}
+
 	cfg := Config{
-		BrokerURL:       get(EnvBrokerURL, DefaultBrokerURL),
-		Username:        get(EnvUsername, get(EnvUsernameAlias, "")),
+		BrokerURL:       get(EnvBrokerURL, ""),
+		Username:        get(EnvUsername, ""),
 		Password:        getenv(EnvPassword), // never trimmed: may legitimately contain spaces
-		NodeID:          get(EnvNodeID, DefaultNodeID),
-		TopicPrefix:     strings.Trim(get(EnvTopicPrefix, DefaultTopicPrefix), "/"),
+		NodeID:          get(EnvNodeID, ""),
+		TopicPrefix:     strings.Trim(get(EnvTopicPrefix, ""), "/"),
 		DiscoveryPrefix: strings.Trim(get(EnvDiscoveryPrefix, DefaultDiscoveryPrefix), "/"),
-		DeviceName:      get(EnvDeviceName, DefaultDeviceName),
-		SuggestedArea:   get(EnvSuggestedArea, DefaultSuggestedArea),
+		DeviceName:      get(EnvDeviceName, ""),
+		SuggestedArea:   get(EnvSuggestedArea, ""),
 		KeepAlive:       DefaultKeepAlive,
 	}
 	cfg.ClientID = get(EnvClientID, "ha-power-agent-"+cfg.NodeID)
@@ -108,10 +119,6 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, fmt.Errorf("%s: %q must be non-empty and contain no MQTT wildcards", key, topic))
 		}
 	}
-	if cfg.Password != "" && cfg.Username == "" {
-		errs = append(errs, fmt.Errorf("%s is set but %s is empty", EnvPassword, EnvUsername))
-	}
-
 	if v := get(EnvKeepAlive, ""); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 5 || n > 3600 {

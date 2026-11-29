@@ -26,14 +26,16 @@ e2e/                     harness E2E (broker embebido + binario real en dry-run;
 
 ## Contrato MQTT
 
+Los topics usan `MQTT_PREFIX` y `NODE_ID` del env; los ejemplos de este README usan los valores de `deploy/env.example` (`ha-power-agent` y `my_pc`).
+
 | Topic | Payload | QoS / retain | Quién |
 |---|---|---|---|
-| `ha-power-agent/workstation_main/status` | `ON` / `OFF` | 1 / retained (también es el LWT `OFF`) | agente |
-| `ha-power-agent/workstation_main/command/poweroff` | `PRESS` | 1 / **nunca retained** | HA |
-| `ha-power-agent/workstation_main/command/suspend` | `PRESS` | 1 / **nunca retained** | HA |
-| `ha-power-agent/workstation_main/last_boot` | RFC 3339 | 1 / retained | agente |
+| `ha-power-agent/my_pc/status` | `ON` / `OFF` | 1 / retained (también es el LWT `OFF`) | agente |
+| `ha-power-agent/my_pc/command/poweroff` | `PRESS` | 1 / **nunca retained** | HA |
+| `ha-power-agent/my_pc/command/suspend` | `PRESS` | 1 / **nunca retained** | HA |
+| `ha-power-agent/my_pc/last_boot` | RFC 3339 | 1 / retained | agente |
 | `homeassistant/status` | `online` | — | HA (birth): el agente re-publica Discovery |
-| `homeassistant/{binary_sensor,button,sensor}/workstation_main/*/config` | JSON | 1 / retained | agente |
+| `homeassistant/{binary_sensor,button,sensor}/my_pc/*/config` | JSON | 1 / retained | agente |
 
 Ciclo de vida:
 
@@ -44,11 +46,11 @@ Ciclo de vida:
 - **`PrepareForSleep(false)`**: vuelve a coger el inhibidor, reconecta enseguida (con backoff mientras vuelve el Wi-Fi/DHCP) y re-publica `ON` + Discovery.
 - **Anti-bucle**: en ambos topics de comando se ignora cualquier mensaje con `Retained() == true` (y se borra del broker publicando un retenido vacío); solo se acepta el payload exacto `PRESS`, y solo una acción a la vez.
 
-Entidades (un solo dispositivo, *Workstation Main*, área sugerida *Office Room*):
+Entidades (un solo dispositivo, `HA_DEVICE_NAME`, área sugerida `HA_SUGGESTED_AREA`):
 
-- `binary_sensor.workstation_main_power`: `device_class: power`, **sin `availability_topic`** → con el PC apagado o suspendido muestra `off`, no `unavailable`.
-- `button.workstation_main_shutdown` y `button.workstation_main_suspend`: disponibilidad atada a `status` → se deshabilitan con el PC en `OFF`.
-- `sensor.workstation_main_last_boot`: `timestamp`, categoría diagnóstico.
+- `binary_sensor.my_pc_power`: `device_class: power`, **sin `availability_topic`** → con el PC apagado o suspendido muestra `off`, no `unavailable`.
+- `button.my_pc_shutdown` y `button.my_pc_suspend`: disponibilidad atada a `status` → se deshabilitan con el PC en `OFF`.
+- `sensor.my_pc_last_boot`: `timestamp`, categoría diagnóstico.
 
 ---
 
@@ -60,7 +62,7 @@ sudo dnf install -y golang make mosquitto
 
 `mosquitto` solo se usa por sus clientes (`mosquitto_pub`/`mosquitto_sub`) para verificar; el servicio local de mosquitto no hace falta (no lo habilites).
 
-En Home Assistant, crea un usuario MQTT para el agente (Ajustes → Personas → Usuarios, o `logins` del add-on Mosquitto), p. ej. `ha_power_agent`.
+En Home Assistant, crea un usuario MQTT para el agente (Ajustes → Personas → Usuarios, o `logins` del add-on Mosquitto).
 
 ## 2. Compilar y probar
 
@@ -94,10 +96,10 @@ Qué hace (seguro de repetir):
 
 1. Crea el usuario `ha-power-agent` (`useradd --system --user-group --no-create-home --shell /usr/sbin/nologin`) si no existe.
 2. Instala `/usr/local/bin/ha-power-agent` (0755 root:root).
-3. Crea `/etc/ha-power-agent/env` (0600 root:root) a partir de la plantilla **solo si no existe**; nunca pisa tus credenciales. Se acepta `MQTT_USER` como alias de `MQTT_USERNAME` (si están ambas, gana `MQTT_USERNAME`).
+3. Crea `/etc/ha-power-agent/env` (0600 root:root) a partir de la plantilla **solo si no existe**; nunca pisa tus credenciales. Rellena todas las variables obligatorias (`MQTT_BROKER`, `MQTT_USER`, `MQTT_PASSWORD`, `NODE_ID`, `MQTT_PREFIX`, `HA_DEVICE_NAME`, `HA_SUGGESTED_AREA`): sin ellas el agente no arranca.
 4. Instala `/etc/polkit-1/rules.d/50-ha-power-agent.rules` y `/etc/systemd/system/ha-power-agent.service`.
 5. `restorecon -Fv` sobre todo lo instalado (el binario queda `bin_t` y el proceso corre como `unconfined_service_t`). No toca `setenforce`.
-6. Valida la config como usuario del servicio (`systemd-run ... -check-config`), `daemon-reload` y `enable`. Solo hace `restart` si la validación pasa y las credenciales ya no son `CHANGE_ME`; si no, deja el servicio parado y te dice qué corregir.
+6. Valida la config como usuario del servicio (`systemd-run ... -check-config`), `daemon-reload` y `enable`. Solo hace `restart` si la validación pasa y no queda ningún `CHANGE_ME`; si no, deja el servicio parado y te dice qué corregir.
 
 Pon las credenciales y arranca:
 
@@ -144,23 +146,23 @@ journalctl -u ha-power-agent -b --no-pager
 Para no exponer la contraseña en `ps`, los clientes mosquitto leen opciones de `~/.config/mosquitto_pub` y `~/.config/mosquitto_sub`:
 
 ```bash
-install -m 0600 /dev/null ~/.config/mosquitto_sub && printf -- '-h 192.168.87.42\n-p 1883\n-u ha_power_agent\n-P TU_PASSWORD\n' > ~/.config/mosquitto_sub && cp -p ~/.config/mosquitto_sub ~/.config/mosquitto_pub
+install -m 0600 /dev/null ~/.config/mosquitto_sub && printf -- '-h homeassistant.local\n-p 1883\n-u TU_USUARIO\n-P TU_PASSWORD\n' > ~/.config/mosquitto_sub && cp -p ~/.config/mosquitto_sub ~/.config/mosquitto_pub
 ```
 
 Ver estado y Discovery:
 
 ```bash
-mosquitto_sub -v -t 'ha-power-agent/workstation_main/#' -t 'homeassistant/+/workstation_main/+/config'
+mosquitto_sub -v -t 'ha-power-agent/my_pc/#' -t 'homeassistant/+/my_pc/+/config'
 ```
 
 **Prueba anti-bucle (ambos topics)**: publica un `PRESS` **retenido**. El PC NO debe apagarse ni suspenderse; en el journal aparece `ignoring retained command message (anti-loop protection)` para cada topic y el retenido se borra:
 
 ```bash
-mosquitto_pub -t ha-power-agent/workstation_main/command/poweroff -m PRESS -q 1 -r
+mosquitto_pub -t ha-power-agent/my_pc/command/poweroff -m PRESS -q 1 -r
 ```
 
 ```bash
-mosquitto_pub -t ha-power-agent/workstation_main/command/suspend -m PRESS -q 1 -r
+mosquitto_pub -t ha-power-agent/my_pc/command/suspend -m PRESS -q 1 -r
 ```
 
 ```bash
@@ -168,7 +170,7 @@ journalctl -u ha-power-agent --since -1min --no-pager | grep 'ignoring retained'
 ```
 
 ```bash
-mosquitto_sub -t 'ha-power-agent/workstation_main/command/#' --retained-only -W 2 -v
+mosquitto_sub -t 'ha-power-agent/my_pc/command/#' --retained-only -W 2 -v
 ```
 
 (lo último no debe imprimir nada).
@@ -185,7 +187,7 @@ Al despertar:
 journalctl -u ha-power-agent --since -3min --no-pager
 ```
 
-Debe verse `PrepareForSleep(true)` → `went offline reason=suspend status_published=true` → `PrepareForSleep(false)` → `connected to mqtt broker` → `published discovery and status`. Desde otro equipo, `mosquitto_sub -t ha-power-agent/workstation_main/status` muestra `OFF` durante la suspensión.
+Debe verse `PrepareForSleep(true)` → `went offline reason=suspend status_published=true` → `PrepareForSleep(false)` → `connected to mqtt broker` → `published discovery and status`. Desde otro equipo, `mosquitto_sub -t ha-power-agent/my_pc/status` muestra `OFF` durante la suspensión.
 
 **Comprobar el endurecimiento**:
 
@@ -195,7 +197,7 @@ systemd-analyze security ha-power-agent.service
 
 ### En Home Assistant
 
-1. Ajustes → Dispositivos y servicios → MQTT → **Workstation Main** (área *Office Room*).
+1. Ajustes → Dispositivos y servicios → MQTT → tu dispositivo (`HA_DEVICE_NAME`, área `HA_SUGGESTED_AREA`).
 2. Con el PC encendido: `Power` = *Encendido*, y los botones `Shutdown` y `Suspend` habilitados.
 3. Pulsa **Suspend**: `Power` pasa a *Apagado* en 1–2 s y los botones se deshabilitan (no `unavailable` en el sensor). Despierta el PC: vuelve a *Encendido*.
 4. Pulsa **Shutdown**: el PC se apaga; `Power` = *Apagado*.
@@ -204,7 +206,7 @@ systemd-analyze security ha-power-agent.service
 Plantilla rápida (Herramientas para desarrolladores → Plantilla):
 
 ```
-{{ states('binary_sensor.workstation_main_power') }} / {{ states('button.workstation_main_shutdown') }}
+{{ states('binary_sensor.my_pc_power') }} / {{ states('button.my_pc_shutdown') }}
 ```
 
 Con el PC suspendido debe dar `off / unavailable`.
@@ -216,7 +218,7 @@ Con el PC suspendido debe dar `off / unavailable`.
 - **Sin root en ejecución**: `User=ha-power-agent`, `NoNewPrivileges=true`, `CapabilityBoundingSet=` vacío, sin SUID ni sudo. logind recibe la llamada D-Bus y polkit decide con la regla, que solo cubre a ese usuario y a las 6 acciones pedidas; todo lo demás sigue la política por defecto.
 - **Inhibidor de suspensión**: el agente toma un inhibidor `delay` de `sleep` (`org.freedesktop.login1.inhibit-delay-sleep`, permitido a cualquier usuario por la política por defecto de logind). Por eso la regla polkit no necesita acciones extra. Nunca bloquea: logind lo limita a `InhibitDelayMaxSec` (5 s) y el agente lo suelta como mucho a los 3 s.
 - **Credenciales**: solo en `/etc/ha-power-agent/env` (0600 root:root), que PID 1 lee vía `EnvironmentFile=`; nunca en argv ni en el binario. El agente hace `unsetenv` de `MQTT_PASSWORD` al arrancar. Ojo: `/proc/<pid>/environ` conserva la copia inicial del kernel, pero solo la pueden leer root y el propio usuario del servicio (verify.sh lo comprueba).
-- **Mosquitto** sin TLS en LAN: la contraseña viaja en claro por la red local. Si lo necesitas, usa `MQTT_BROKER_URL=ssl://...:8883` (soportado por paho).
+- **Mosquitto** sin TLS en LAN: la contraseña viaja en claro por la red local. Si lo necesitas, usa `MQTT_BROKER=ssl://...:8883` (soportado por paho).
 - **Encender el PC** queda fuera del alcance (el agente no corre con el PC apagado); para eso usa la integración Wake on LAN de HA.
 
 ## Desinstalar

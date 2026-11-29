@@ -7,10 +7,10 @@ import (
 
 func build(t *testing.T, lastBoot bool) map[string]map[string]any {
 	t.Helper()
-	topics := NewTopics("ha-power-agent", "workstation_main", "homeassistant")
+	topics := NewTopics("ha-power-agent", "test_pc", "homeassistant")
 	msgs, err := Build(Params{
-		NodeID: "workstation_main", DiscoveryPrefix: "homeassistant",
-		DeviceName: "Workstation Main", SuggestedArea: "Office Room",
+		NodeID: "test_pc", DiscoveryPrefix: "homeassistant",
+		DeviceName: "Test PC", SuggestedArea: "Test Area",
 		Version: "1.2.3", Topics: topics, IncludeLastBoot: lastBoot,
 	})
 	if err != nil {
@@ -28,19 +28,19 @@ func build(t *testing.T, lastBoot bool) map[string]map[string]any {
 }
 
 const (
-	topicPower    = "homeassistant/binary_sensor/workstation_main/power/config"
-	topicShutdown = "homeassistant/button/workstation_main/shutdown/config"
-	topicSuspend  = "homeassistant/button/workstation_main/suspend/config"
-	topicLastBoot = "homeassistant/sensor/workstation_main/last_boot/config"
+	topicPower    = "homeassistant/binary_sensor/test_pc/power/config"
+	topicShutdown = "homeassistant/button/test_pc/shutdown/config"
+	topicSuspend  = "homeassistant/button/test_pc/suspend/config"
+	topicLastBoot = "homeassistant/sensor/test_pc/last_boot/config"
 )
 
 func TestTopics(t *testing.T) {
-	tp := NewTopics("ha-power-agent", "workstation_main", "homeassistant")
+	tp := NewTopics("ha-power-agent", "test_pc", "homeassistant")
 	want := Topics{
-		Status:      "ha-power-agent/workstation_main/status",
-		CmdPowerOff: "ha-power-agent/workstation_main/command/poweroff",
-		CmdSuspend:  "ha-power-agent/workstation_main/command/suspend",
-		LastBoot:    "ha-power-agent/workstation_main/last_boot",
+		Status:      "ha-power-agent/test_pc/status",
+		CmdPowerOff: "ha-power-agent/test_pc/command/poweroff",
+		CmdSuspend:  "ha-power-agent/test_pc/command/suspend",
+		LastBoot:    "ha-power-agent/test_pc/last_boot",
 		HABirth:     "homeassistant/status",
 	}
 	if tp != want {
@@ -68,10 +68,10 @@ func TestPowerBinarySensorHasNoAvailability(t *testing.T) {
 	expect := map[string]any{
 		"name":         "Power",
 		"device_class": "power",
-		"state_topic":  "ha-power-agent/workstation_main/status",
+		"state_topic":  "ha-power-agent/test_pc/status",
 		"payload_on":   "ON",
 		"payload_off":  "OFF",
-		"unique_id":    "workstation_main_power",
+		"unique_id":    "test_pc_power",
 	}
 	for k, v := range expect {
 		if p[k] != v {
@@ -88,8 +88,8 @@ func TestPowerBinarySensorHasNoAvailability(t *testing.T) {
 func TestButtonsUseStatusAsAvailability(t *testing.T) {
 	all := build(t, true)
 	for topic, want := range map[string]struct{ name, cmd, uid string }{
-		topicShutdown: {"Shutdown", "ha-power-agent/workstation_main/command/poweroff", "workstation_main_shutdown"},
-		topicSuspend:  {"Suspend", "ha-power-agent/workstation_main/command/suspend", "workstation_main_suspend"},
+		topicShutdown: {"Shutdown", "ha-power-agent/test_pc/command/poweroff", "test_pc_shutdown"},
+		topicSuspend:  {"Suspend", "ha-power-agent/test_pc/command/suspend", "test_pc_suspend"},
 	} {
 		b := all[topic]
 		checks := map[string]any{
@@ -97,7 +97,7 @@ func TestButtonsUseStatusAsAvailability(t *testing.T) {
 			"unique_id":             want.uid,
 			"command_topic":         want.cmd,
 			"payload_press":         "PRESS",
-			"availability_topic":    "ha-power-agent/workstation_main/status",
+			"availability_topic":    "ha-power-agent/test_pc/status",
 			"payload_available":     "ON",
 			"payload_not_available": "OFF",
 		}
@@ -115,7 +115,7 @@ func TestButtonsUseStatusAsAvailability(t *testing.T) {
 func TestLastBootSensor(t *testing.T) {
 	s := build(t, true)[topicLastBoot]
 	if s["device_class"] != "timestamp" || s["entity_category"] != "diagnostic" ||
-		s["state_topic"] != "ha-power-agent/workstation_main/last_boot" {
+		s["state_topic"] != "ha-power-agent/test_pc/last_boot" {
 		t.Fatalf("unexpected last_boot config: %v", s)
 	}
 }
@@ -128,10 +128,10 @@ func TestAllEntitiesShareOneDevice(t *testing.T) {
 			t.Fatalf("%s: missing device", topic)
 		}
 		ids, _ := dev["identifiers"].([]any)
-		if len(ids) != 1 || ids[0] != "ha_power_agent_workstation_main" {
+		if len(ids) != 1 || ids[0] != "ha_power_agent_test_pc" {
 			t.Errorf("%s: identifiers = %v", topic, ids)
 		}
-		if dev["name"] != "Workstation Main" || dev["suggested_area"] != "Office Room" || dev["sw_version"] != "1.2.3" {
+		if dev["name"] != "Test PC" || dev["suggested_area"] != "Test Area" || dev["sw_version"] != "1.2.3" {
 			t.Errorf("%s: device = %v", topic, dev)
 		}
 		if o, _ := e["origin"].(map[string]any); o["name"] != "ha-power-agent" {

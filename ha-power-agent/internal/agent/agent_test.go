@@ -11,13 +11,13 @@ import (
 	"ha-power-agent/internal/discovery"
 )
 
-var testTopics = discovery.NewTopics("ha-power-agent", "workstation_main", "homeassistant")
+var testTopics = discovery.NewTopics("ha-power-agent", "test_pc", "homeassistant")
 
 func newTestAgent(t *testing.T, b *fakeBroker, p *fakePower, s SleepWatcher) *Agent {
 	t.Helper()
 	msgs, err := discovery.Build(discovery.Params{
-		NodeID: "workstation_main", DiscoveryPrefix: "homeassistant", DeviceName: "Workstation Main",
-		SuggestedArea: "Office Room", Version: "test", Topics: testTopics, IncludeLastBoot: true,
+		NodeID: "test_pc", DiscoveryPrefix: "homeassistant", DeviceName: "Test PC",
+		SuggestedArea: "Test Area", Version: "test", Topics: testTopics, IncludeLastBoot: true,
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -20,8 +20,12 @@ This file lists what the code alone does not tell you.
   `deploy/50-ha-power-agent.rules`; keep its action list in sync with what
   `internal/logind` calls. SELinux stays Enforcing; never `setenforce 0`.
 - **Secrets only in `/etc/ha-power-agent/env`** (`EnvironmentFile=`), never in
-  argv, the unit, the binary or logs. `MQTT_USER` is a supported alias of
-  `MQTT_USERNAME` (a real install depends on it).
+  argv, the unit, the binary or logs.
+- **No machine-specific defaults in the repo.** `MQTT_BROKER`, `MQTT_USER`,
+  `MQTT_PASSWORD`, `NODE_ID`, `MQTT_PREFIX`, `HA_DEVICE_NAME` and
+  `HA_SUGGESTED_AREA` are required (`config.Required`); `Load` fails if any is
+  empty. Never add a default IP, user, node id or area back; docs and tests use
+  neutral example values (`homeassistant.local`, `my_pc`, `test_pc`).
 - **Every status/discovery publish is QoS 1 + retained.** Status `OFF` is also
   the LWT. Shutdown and pre-sleep paths publish `OFF` before `Disconnect`
   (a clean DISCONNECT discards the LWT).
