@@ -74,6 +74,48 @@ class TestRail(unittest.TestCase):
         self.assertLessEqual(mx[2] - mn[2], 12)
         self.assertAlmostEqual(mn[2], 0, places=3)
 
+class TestSoporte(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.r = check.render("soporte.scad")
+
+    def test_soporte_techo(self):
+        self.assertFalse(self.r["empty"])
+        mn, mx = check.bbox(self.r["stl_path"])
+        self.assertAlmostEqual(mx[2], 180, places=2)
+        self.assertLessEqual(mx[0] - mn[0], 100)
+        self.assertLessEqual(mx[1] - mn[1], 100)
+
+    def test_soporte_base(self):
+        mn, _ = check.bbox(self.r["stl_path"])
+        zr = check.echo_vec(self.r["echoes"], "Z_RAIL")[0]
+        self.assertEqual(zr, 110)
+        self.assertAlmostEqual(mn[2], zr + 0.3, delta=0.01)   # z_rail + holgura
+
+    def test_ranuras_centradas(self):
+        self.assertEqual(check.echo_vec(self.r["echoes"], "RANURAS_CENTRO"), [0, 0])
+
+    def test_soporte_cabe_en_hueco(self):
+        r = check.render("soporte.scad", {"d_lente": 80},
+                         top='echo("ZR", z_rail); echo("LIM", h_techo - placa[2] - 10);')
+        zr = check.echo_vec(r["echoes"], "ZR")[0]
+        lim = check.echo_vec(r["echoes"], "LIM")[0]
+        self.assertLess(zr, lim)
+
+    def test_acceso_clip(self):
+        r = check.render("soporte.scad", {"_soporte_solo": False},
+                         top="intersection(){soporte(); translate([-60, -100, z_rail]) "
+                             "cube([120, 100 + (-largo_rail/2 + rail_saliente) - 0.01, 25]);}")
+        self.assertTrue(r["empty"])
+
+    def test_columna_seccion(self):
+        # a media altura la columna ocupa al menos 30 x 30 (con nervios, algo mas)
+        r = check.render("soporte.scad", {"_soporte_solo": False},
+                         top="intersection(){soporte(); translate([-50,-50,150]) cube([100,100,0.5]);}")
+        mn, mx = check.bbox(r["stl_path"])
+        self.assertGreaterEqual(mx[0] - mn[0], 30)
+        self.assertGreaterEqual(mx[1] - mn[1], 30)
+
 
 if __name__ == "__main__":
     unittest.main()

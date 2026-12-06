@@ -48,3 +48,7 @@ tpl5110 = [20, 18, 5];        // MEDIR
 mt3608 = [37, 17, 6];         // MEDIR
 c1 = [10, 20];                // MEDIR (Ø, alto)
 led_estrella_d = 20;          // MEDIR
+
+// Soporte (Tarea 2). alto_caja lo fija la Tarea 3.
+alto_caja = 45;               // alto de la caja (provisional)
+z_rail = d_lente + alto_caja; // cota mundo de la cara superior de la caja = plano local z = 0 del raíl
