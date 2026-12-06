@@ -48,7 +48,18 @@ tpl5110 = [20, 18, 5];        // MEDIR
 mt3608 = [37, 17, 6];         // MEDIR
 c1 = [10, 20];                // MEDIR (Ø, alto)
 led_estrella_d = 20;          // MEDIR
+led_alto = 6;                 // MEDIR (estrella + lente del LED)
+ao3401 = [10, 10, 4];         // MEDIR (placa adaptadora SOT-23 con el AO3401)
+esp32_lente_x = 13;           // MEDIR: del eje de la lente al borde corto más cercano de la placa
+silice = [30, 20, 8];         // hueco para la bolsita de gel de sílice
+usb_hueco = [13, 8];          // MEDIR: paso de la clavija USB del TP4056 (ancho, alto)
 
-// Soporte (Tarea 2). alto_caja lo fija la Tarea 3.
-alto_caja = 45;               // alto de la caja (provisional)
+// Óptica
+led_angulo = 20;              // inclinación del LED hacia el centro del cristal (grados)
+led_dist = 32;                // distancia del LED al eje de la lente (>= 20)
+visera_alto = 4;              // visera alrededor de la ventana de la cámara, bajo la caja
+visera_ang = 35;              // MEDIR: semiángulo de la visera (no debe tapar el campo de la lente)
+
+// Soporte (Tarea 2) y caja (Tarea 3).
+alto_caja = 40;               // de la punta de la lente (= cara inferior de la caja) a la cara superior
 z_rail = d_lente + alto_caja; // cota mundo de la cara superior de la caja = plano local z = 0 del raíl

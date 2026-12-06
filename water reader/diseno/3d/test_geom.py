@@ -89,7 +89,7 @@ class TestSoporte(unittest.TestCase):
     def test_soporte_base(self):
         mn, _ = check.bbox(self.r["stl_path"])
         zr = check.echo_vec(self.r["echoes"], "Z_RAIL")[0]
-        self.assertEqual(zr, 110)
+        self.assertEqual(zr, 105)   # d_lente 65 + alto_caja 40
         self.assertAlmostEqual(mn[2], zr + 0.3, delta=0.01)   # z_rail + holgura
 
     def test_ranuras_centradas(self):
@@ -129,6 +129,107 @@ class TestSoporte(unittest.TestCase):
         mn, mx = check.bbox(r["stl_path"])
         self.assertGreaterEqual(mx[0] - mn[0], 30)
         self.assertGreaterEqual(mx[1] - mn[1], 30)
+
+
+CAJA = {"_caja_solo": False}
+MAX = (120, 70, 50)
+
+
+def _caja(top, defs=None):
+    d = dict(CAJA)
+    d.update(defs or {})
+    return check.render("caja.scad", d, top=top)
+
+
+class TestCaja(unittest.TestCase):
+    def test_caja_maximo(self):
+        # cuerpo + tapa, sin el raíl ni el clip (que encajan en el soporte)
+        r = _caja("caja(rail = false); tapa();")
+        mn, mx = check.bbox(r["stl_path"])
+        for i in range(3):
+            self.assertLessEqual(mx[i] - mn[i], MAX[i] + 1e-6, i)
+
+    def test_lente(self):
+        for d in (50, 65, 80):
+            r = _caja("caja(rail = false);", {"d_lente": d})
+            v = check.echo_vec(r["echoes"], "LENTE")
+            for a, b in zip(v, [0, 0, d]):
+                self.assertAlmostEqual(a, b, delta=0.01, msg=(d, v))
+
+    def test_caja_sobre_contador(self):
+        r = _caja("caja(); tapa();", {"d_lente": 50})
+        mn, _ = check.bbox(r["stl_path"])
+        self.assertGreater(mn[2], 0)
+
+    def test_cara_superior(self):
+        r = _caja("caja(rail = false);")
+        _, mx = check.bbox(r["stl_path"])
+        zr = check.echo_vec(r["echoes"], "Z_RAIL")[0]
+        self.assertAlmostEqual(mx[2], zr, places=3)
+
+    def test_tapa_encaja(self):
+        # se tocan en el plano de la boca: 0,01 mm de separación para que la cara
+        # común no cuente como solape
+        r = _caja("intersection(){caja(); translate([0, 0.01, 0]) tapa();}")
+        self.assertTrue(r["empty"])
+
+    def test_encaja_en_soporte(self):
+        src = ("include <%s/caja.scad>\ninclude <%s/soporte.scad>\n"
+               "intersection(){caja(); soporte();}\n" % (check.HERE, check.HERE))
+        defs = {"_caja_solo": False, "_soporte_solo": False}
+        self.assertTrue(check.render(src, defs)["empty"])
+        # que no sea vacía por un módulo que no existe
+        u = check.render(src.replace("intersection", "union"), defs)
+        mn, mx = check.bbox(u["stl_path"])
+        self.assertLess(mn[2], 65)
+        self.assertAlmostEqual(mx[2], 180, places=2)
+
+    def test_led(self):
+        r = _caja("cube(1);")
+        x, y, _ = check.echo_vec(r["echoes"], "LED")
+        self.assertGreaterEqual((x * x + y * y) ** 0.5, 20)
+        self.assertEqual(check.echo_vec(r["echoes"], "LED_ANGULO"), [20])
+
+    def test_pasos_abiertos(self):
+        # sondas que no deben tocar la caja: campo de la lente, haz del LED, USB, SMA
+        sondas = {
+            "vista": "translate([0, 0, d_lente - 30]) cylinder(h = 29.99, r1 = lente_d / 2 + 30 * tan(visera_ang), "
+                     "r2 = lente_d / 2);",
+            "led": "translate(_led_c) rotate([0, -led_angulo, 0]) translate([0, 0, -50]) "
+                   "cylinder(d = 10, h = 50 - led_alto / 2 - 0.1);",
+            "usb": "translate([_x_in - 1, usb_y - 5, _usb_z - 3]) cube([10, 10, 6]);",
+            "sma": "translate([-70, sma[0], sma[1]]) rotate([0, 90, 0]) cylinder(d = 6, h = 20);",
+        }
+        for k, v in sondas.items():
+            with self.subTest(k):
+                self.assertTrue(_caja("intersection(){caja(); %s}" % v)["empty"])
+
+
+class TestFantasmas(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        r = _caja("cube(1);")
+        cls.n = check.echo_vec(r["echoes"], "N_FANTASMAS")[0]
+
+    def test_hay_fantasmas(self):
+        self.assertGreaterEqual(self.n, 10)
+        for i in range(self.n):
+            self.assertFalse(_caja("fantasma(%d);" % i)["empty"], i)
+
+    def test_fantasmas_dentro(self):
+        r = _caja("difference(){fantasmas(); cavidad();}")
+        self.assertTrue(r["empty"])
+
+    def test_fantasmas_sin_solape(self):
+        for i in range(self.n):
+            for j in range(i + 1, self.n):
+                with self.subTest(i=i, j=j):
+                    r = _caja("intersection(){fantasma(%d); fantasma(%d);}" % (i, j))
+                    self.assertTrue(r["empty"])
+
+    def test_clip_libre(self):
+        r = _caja("intersection(){fantasmas(); translate([0, 0, z_rail]) clip_hueco(largo_rail);}")
+        self.assertTrue(r["empty"])
 
 
 if __name__ == "__main__":
