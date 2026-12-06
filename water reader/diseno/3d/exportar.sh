@@ -25,5 +25,5 @@ exportar soporte soporte.scad 'translate([0, 0, h_techo]) rotate([180, 0, 0]) so
 # Cuerpo de la caja sobre su cara -Y y tapa plana: caja.scad ya las deja en postura de impresión.
 exportar caja caja.scad '' -D 'pieza="caja"'
 exportar tapa caja.scad '' -D 'pieza="tapa"'
-# Probeta: ya en postura de impresión.
+# Probeta: ya en postura de impresión (hembra boca arriba, macho de pie sobre su extremo -Y).
 exportar probeta probeta.scad ''

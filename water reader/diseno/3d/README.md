@@ -59,10 +59,10 @@ Capa de 0,2 mm, 4 perímetros, relleno del 30 % en el soporte (en la caja y la t
 
 ### Postura de impresión (la que ya traen los STL)
 
-- **Caja**: apoyada en su cara −Y (la de la puerta). Raíl, paredes y columnas crecen en vertical; ventana, USB y SMA quedan como agujeros horizontales pequeños; la visera es un voladizo de 4 mm. Sin soportes. **Atención a la lengüeta del clip**: con esta postura crece a lo largo de Z (30 mm de largo, 2,4 mm de grosor) y al flexionarla se tira de las capas entre sí, que es el punto débil de la impresión FDM. Imprimir a temperatura alta de PETG (buena adhesión entre capas), poner 100 % de relleno o más perímetros localmente en la lengüeta (modificador en el laminador), probar el clip antes con la probeta y tener una caja de repuesto. La barra del TPL5110 es un puente de unos 25 mm: debe salir bien; si cuelga, bajar velocidad y subir ventilador.
+- **Caja**: apoyada en su cara −Y (la de la puerta). Raíl, paredes y columnas crecen en vertical; ventana, USB y SMA quedan como agujeros horizontales pequeños; la visera es un voladizo de 4 mm. La punta de la lengüeta del clip y su pulsador estriado apoyan en la cama. La cara recta del diente del clip (la que retiene la caja) mira a la cama: es un voladizo de 1,5 mm con un chaflán de sacrificio de 0,3 mm al pie; si sale colgando, repasarla con una cuchilla para que quede recta. Sin soportes. **Atención a la lengüeta del clip**: con esta postura crece a lo largo de Z (30 mm de largo, 2,4 mm de grosor) y al flexionarla se tira de las capas entre sí, que es el punto débil de la impresión FDM. Imprimir a temperatura alta de PETG (buena adhesión entre capas), poner 100 % de relleno o más perímetros localmente en la lengüeta (modificador en el laminador), probar el clip antes con la probeta y tener una caja de repuesto. La barra del TPL5110 es un puente de unos 25 mm: debe salir bien; si cuelga, bajar velocidad y subir ventilador.
 - **Tapa**: plana, con la cara exterior en la cama. Sin soportes.
-- **Soporte**: del revés, con la placa en la cama y la columna hacia arriba; el canal queda abierto por arriba. El bloque del raíl (57 mm en Y) es más largo que la columna (30 mm), así que una transición troncopiramidal a 45° (`transicion()` en `soporte.scad`) lo une a la columna: sin ella, la cara plana del bloque sería un voladizo de hasta 18 mm. El flanco de 60° de la cola de milano, los nervios y el rebaje de las cabezas (ancho sobre la ranura estrecha ya impresa) tampoco tienen voladizos: **no necesita soportes**; lo comprueba `test_sin_voladizos_al_imprimir`. Mide 80 x 80 x 75 mm.
-- **Probeta**: tal cual (hembra con la cara superior del canal en la cama, boca hacia arriba; macho con la placa en la cama). La hembra es un bloque macizo sin partes en voladizo salvo el flanco de 60°, así que no lleva soportes.
+- **Soporte**: del revés, con la placa en la cama y la columna hacia arriba; el canal queda abierto por arriba. El bloque del raíl (57 mm en Y) es más largo que la columna (30 mm), así que una transición troncopiramidal a 45° (`transicion()` en `soporte.scad`) lo une a la columna: sin ella, la cara plana del bloque sería un voladizo de hasta 18 mm. El flanco de 60° de la cola de milano, los nervios y la boca abocinada tampoco tienen voladizos (las ranuras atraviesan la placa, sin rebaje): **no necesita soportes**; lo comprueba `test_sin_voladizos_al_imprimir`. Mide 80 x 80 x 75 mm.
+- **Probeta**: tal cual. Hembra con la cara superior del canal en la cama, boca hacia arriba: bloque macizo sin partes en voladizo salvo el flanco de 60°. Macho **de pie sobre su extremo −Y, como la caja**: la placa queda vertical (40 mm de alto) y el raíl, la lengüeta y su pulsador crecen a lo largo, con las capas cruzando la flexión igual que en la caja; así la probeta prueba de verdad la lengüeta que se va a imprimir. Lleva un pie de 12 x 3 mm bajo la placa (lado −X) para apoyarse; conviene un brim. Sin soportes.
 
 ## Montaje de la electrónica (orden)
 
@@ -80,24 +80,33 @@ Capa de 0,2 mm, 4 perímetros, relleno del 30 % en el soporte (en la caja y la t
 
 ## Instalación
 
-1. Marcar las tres ranuras en el techo, centradas encima del contador.
-2. Taladrar y poner tacos de 6 mm; tornillos de 4 mm; quedan 3 mm de placa entre la cabeza del tornillo y el techo, así que usa arandela.
-3. Apretar solo ligeramente, de modo que la placa pueda girar.
-4. Deslizar la caja por el canal hasta que el clip haga clic.
-5. Hacer una foto y girar la placa (±20°) hasta que los rodillos salgan rectos.
-6. Apretar del todo.
+Tornillería (×3): taco de 6 mm, tornillo de 4 x 40 de **cabeza alomada** (no avellanada) y **arandela ancha DIN 9021 M4 (Ø12)**. La placa no tiene rebaje: la arandela apoya en su cara inferior plana, con los 6 mm de placa entre la cabeza y el techo. Las ranuras están a 30°, 150° y 270° (la de 270° hacia la puerta, delante de la boca del canal), fuera del bloque del raíl: el destornillador sube recto hasta cada tornillo.
+
+La caja tapa los tres tornillos, así que el orden es este:
+
+1. Presentar el soporte en el techo, centrado sobre el contador (el eje de la lente sobre el centro del cristal) y con la boca del canal hacia la puerta. Marcar el centro de las tres ranuras.
+2. Taladrar y poner los tacos.
+3. Poner los tornillos con su arandela, **flojos**: la placa tiene que poder girar.
+4. Meter la caja hasta que el clip haga clic.
+5. Hacer una foto y girar el soporte con la caja (±20°) hasta que los rodillos salgan rectos.
+6. **Marcar a lápiz en el techo el borde de la placa** (dos esquinas como mínimo): es la referencia del ángulo.
+7. Quitar la caja.
+8. Apretar del todo los tres tornillos, comprobando que la placa sigue en las marcas.
+9. Volver a meter la caja y repetir la foto para confirmar.
 
 ## Uso diario
 
-- **Quitar la caja**: apretar con un dedo la punta de la lengüeta del clip hacia ABAJO, desde el lado de la puerta, y tirar de la caja hacia la puerta.
+- **Quitar la caja**: apretar con un dedo el pulsador estriado de la punta de la lengüeta del clip (asoma delante del soporte, en el lado +X del raíl) hacia ABAJO, desde el lado de la puerta, y tirar de la caja hacia la puerta.
 - Cargar por el USB (tapón de TPU/silicona fuera) y volver a taparlo.
-- **Poner la caja**: empujar hacia el fondo hasta oír el clic.
+- **Poner la caja**: apoyar la cara superior contra el soporte y empujar hacia el fondo hasta oír el clic. La boca del canal está abocinada (2,5 mm por lado) y la punta del raíl tiene chaflán, así que entra aunque llegue desviada un par de milímetros. Girada 180° no entra (el perfil es asimétrico).
 
 ## Prueba física
 
 - [ ] El clip entra solo (salta al llegar al tope).
 - [ ] Se suelta con un dedo.
 - [ ] No hay holgura apreciable al agitar la caja.
+- [ ] Entra a ciegas: con la caja desviada un par de mm, la boca la guía.
+- [ ] **Posición repetible**: la cola de milano es de un solo flanco (60° en −X, vertical en +X), así que dentro de la holgura la caja se asienta por gravedad con un pequeño balanceo, siempre hacia el mismo lado (≈1–1,5°). Sacar y meter la caja tres veces y comparar las fotos: el encuadre debe ser idéntico. Si cambia, bajar `holgura`.
 - [ ] La foto sale nítida y los rodillos rectos.
 
 ## Riesgos a comprobar en el sitio

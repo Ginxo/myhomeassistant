@@ -4,8 +4,14 @@
 h_techo = 180;          // distancia cristal-techo; la cara superior de la placa está en z = h_techo
 d_lente = 65;           // distancia punta de la lente-cristal (50-80); la punta queda en [0,0,d_lente]
 placa = [80, 80, 6];    // placa del techo (máx. 100 x 100 de zona plana)
-r_ranuras = 30;         // radio del arco de las 3 ranuras (centradas en el eje Z, a 90/210/330 grados)
+r_ranuras = 30;         // radio del arco de las 3 ranuras (centradas en el eje Z)
+ang_ranuras = [30, 150, 270];   // centro de cada ranura: fuera de la planta del bloque del raíl
+                                // (x -11,6..15,5, y -24..33,3), así el destornillador sube recto
+ang_nervios = [90, 210, 330];   // nervios de la columna, a medio camino entre las ranuras
 ancho_ranura = 4.5;     // ancho de ranura para tornillo de 4 mm (taco de 6 mm)
+// Sin rebaje: cabeza + arandela ancha apoyan en la cara inferior plana de la placa.
+arandela_d = 12;        // arandela DIN 9021 M4 (Ø exterior)
+arandela_alto = 4;      // arandela (1 mm) + cabeza alomada del tornillo 4 x 40 (~3 mm)
 giro = 20;              // recorrido de giro de la placa: +-giro grados
 
 // Caja
@@ -26,7 +32,8 @@ rail_techo = 2.5;          // material del soporte por encima del canal
 rail_pared = 3;            // pared del soporte junto al flanco -X
 rail_tope = 3;             // grosor del tope en +Y
 rail_saliente = 6;         // tramo -Y del macho que queda fuera del canal: ahí se aprieta el clip
-rail_entrada = 1;          // abocinado de la boca del canal
+rail_entrada = 2.5;        // abocinado de la boca del canal (guía al meter a ciegas)
+rail_nariz = 2.5;          // chaflán de la punta +Y del macho (arriba y a los lados)
 clip_largo = 30;           // largo libre de la lengüeta (desde la cara -Y de la caja)
 clip_ancho = 5;
 clip_x = rail_ancho / 2 + 2.5;   // borde -X de la lengüeta (va en el lado +X del raíl)
@@ -35,6 +42,9 @@ clip_hundir = 4;           // hueco bajo la lengüeta para que baje al apretarla
 clip_labio = 2.5;          // material del soporte entre la boca y la muesca
 diente_alto = 1.5;
 diente_largo = 4;
+diente_chaflan = 0.3;      // chaflán de sacrificio al pie de la cara recta del diente (impresión)
+pulsador_alto = 4.5;       // pulsador estriado sobre la punta de la lengüeta (dedo)
+pulsador_largo = rail_saliente - 1;   // en Y, desde la cara -Y; acaba 1 mm antes de la boca
 // Distancia en -Y para sacar la caja: el extremo +Y del macho pasa la boca del canal, más 2 mm.
 recorrido = largo_rail - rail_saliente + 2;
 

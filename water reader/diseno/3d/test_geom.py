@@ -40,9 +40,64 @@ class TestRail(unittest.TestCase):
         r = check.render("probeta.scad")
         self.assertFalse(r["empty"])
         mn, mx = check.bbox(r["stl_path"])
-        for i, lim in enumerate((60, 60, 30)):
+        for i, lim in enumerate((60, 60, 45)):
             self.assertLessEqual(mx[i] - mn[i], lim)
         self.assertAlmostEqual(mn[2], 0, places=3)
+
+    def test_probeta_macho_de_pie(self):
+        # El macho se imprime como la caja: de pie sobre su extremo -Y (la punta
+        # de la lengüeta en la cama), con el largo del raíl y de la lengüeta en Z.
+        r = check.render("probeta.scad", {"_probeta_solo": False},
+                         top='echo("L", L_PROBETA); probeta_macho_impresion();')
+        mn, mx = check.bbox(r["stl_path"])
+        L = check.echo_vec(r["echoes"], "L")[0]
+        self.assertAlmostEqual(mn[2], 0, places=3)
+        self.assertAlmostEqual(mx[2] - mn[2], L, places=2)
+        # la punta de la lengüeta (con su pulsador) apoya en la cama
+        t = check.render("probeta.scad", {"_probeta_solo": False},
+                         top="intersection(){probeta_macho_impresion(); "
+                             "translate([clip_x + 0.5, -50, -1]) cube([clip_ancho - 1, 100, 1.2]);}")
+        self.assertFalse(t["empty"])
+        # la hembra sigue boca arriba, con la cara superior del canal en la cama
+        h = check.render("probeta.scad", {"_probeta_solo": False}, top="probeta_hembra();")
+        mn, mx = check.bbox(h["stl_path"])
+        self.assertAlmostEqual(mn[2], 0, places=3)
+        self.assertLess(mx[2], 10)
+
+    def test_entrada_guia(self):
+        # Meter a ciegas: con la caja desviada 2 mm en X (y 1,5 mm baja), la punta
+        # del macho entra 0,5 mm en la boca abocinada sin tocar ninguna cara plana.
+        for dx in (-2, 2):
+            for dz in (0, -1.5):
+                with self.subTest(dx=dx, dz=dz):
+                    r = check.render("rail.scad", top="intersection(){rail_hembra(largo_rail); "
+                                     "translate([%s, _boca(largo_rail) + 0.5 - largo_rail / 2, %s]) "
+                                     "rail_macho(largo_rail);}" % (dx, dz))
+                    self.assertTrue(r["empty"])
+        # el abocinado deja 1 mm de techo y de pared -X en la boca
+        for sonda in ("translate([_hx0() + 0.01, _boca(largo_rail) + 0.01, rail_alto + holgura + rail_techo - 0.99]) "
+                      "cube([_hx1() - _hx0() - 0.02, 10, 0.98]);",
+                      "translate([_hx0() + 0.01, _boca(largo_rail) + 0.01, holgura + 0.01]) "
+                      "cube([0.98, 10, rail_alto + rail_techo - 0.02]);"):
+            self.assertTrue(check.render("rail.scad", top="difference(){%s rail_hembra(largo_rail);}" % sonda)["empty"])
+
+    def test_pulsador_clip(self):
+        # Pulsador en la punta de la lengüeta: delante de la boca (no entra en el
+        # canal), con altura de sobra para bajar la lengüeta el recorrido del diente.
+        r = check.render("rail.scad", top="clip_pulsador(largo_rail);")
+        self.assertFalse(r["empty"])
+        mn, mx = check.bbox(r["stl_path"])
+        boca = -60 / 2 + 6
+        self.assertLessEqual(mx[1], boca - 1 + 1e-6)
+        self.assertGreaterEqual(mx[2], 1.5 + 0.3 + 2)     # diente + holgura + margen del dedo
+        # forma parte del clip
+        r = check.render("rail.scad", top="difference(){clip_pulsador(largo_rail); clip_macho(largo_rail);}")
+        self.assertTrue(r["empty"])
+        # libre del soporte encajado, apretado y a lo largo de todo el recorrido de salida
+        barrido = ("hull(){clip_pulsador(largo_rail); translate([0, -recorrido, 0]) clip_pulsador(largo_rail); "
+                   "translate([0, 0, -(diente_alto + holgura)]) clip_pulsador(largo_rail);}")
+        r = check.render("rail.scad", top="intersection(){lado_hembra(largo_rail); %s}" % barrido)
+        self.assertTrue(r["empty"])
 
     def test_clip_encaja(self):
         r = check.render("rail.scad", top="intersection(){lado_hembra(largo_rail); lado_macho(largo_rail);}")
@@ -125,18 +180,42 @@ class TestSoporte(unittest.TestCase):
         self.assertTrue(r["empty"])
 
     def test_tornillos_recorrido_completo(self):
-        # vastago d=4 y cabeza (en el rebaje) en los extremos y el centro de cada ranura
-        z0 = 180 - 6
-        tornillos = ""
-        for a in (90, 210, 330):
-            for d in (-20, 0, 20):
-                tornillos += ("rotate(%d) translate([30, 0, 0]) { "
-                              "translate([0, 0, %s]) cylinder(d = 4, h = 6, $fn = 32); "
-                              "translate([0, 0, %s]) cylinder(d = 8.5 - 0.02, h = 3 - 0.01, $fn = 32); } "
-                              % (a + d, z0 + 0.01, z0 + 0.01))
-        r = check.render("soporte.scad", {"_soporte_solo": False},
-                         top="intersection(){soporte(); union(){ %s }}" % tornillos)
+        # vástago Ø4 por la placa y, debajo, arandela DIN 9021 + cabeza (Ø arandela_d,
+        # alto arandela_alto) apoyadas en la cara inferior plana de la placa, en los
+        # extremos y el centro de cada ranura
+        top = ("intersection(){soporte(); for (a = ang_ranuras, d = [-giro, 0, giro]) "
+               "rotate(a + d) translate([r_ranuras, 0, h_techo - placa[2]]) { "
+               "translate([0, 0, 0.01]) cylinder(d = 4, h = placa[2], $fn = 32); "
+               "translate([0, 0, -arandela_alto - 0.01]) cylinder(d = arandela_d, h = arandela_alto, $fn = 32); }}")
+        r = check.render("soporte.scad", {"_soporte_solo": False}, top='echo("A", ang_ranuras, arandela_d); ' + top)
+        self.assertEqual(len(check.echo_vec(r["echoes"], "A")), 4)   # las variables existen
         self.assertTrue(r["empty"])
+
+    def test_ranuras_paso_herramienta(self):
+        # Bajo cada ranura (extremos y centro del arco) cabe un destornillador Ø6
+        # vertical desde z_rail - 50 hasta la placa: el bloque del raíl no lo tapa.
+        a = check.echo_vec(self.r["echoes"], "RANURAS_ANG")
+        self.assertEqual(len(a), 3)
+        for d in (50, 65, 80):
+            with self.subTest(d_lente=d):
+                top = ("intersection(){soporte(); for (a = %s, da = [-giro, 0, giro]) "
+                       "rotate(a + da) translate([r_ranuras, 0, z_rail - 50]) "
+                       "cylinder(d = 6, h = h_techo - placa[2] - 0.01 - (z_rail - 50), $fn = 32);}"
+                       % check._lit(a))
+                r = check.render("soporte.scad", {"_soporte_solo": False, "d_lente": d}, top=top)
+                self.assertTrue(r["empty"])
+
+    def test_nervios_entre_ranuras(self):
+        # cada nervio queda a medio camino entre dos ranuras, fuera de su arco
+        r = check.render("soporte.scad", {"_soporte_solo": False},
+                         top='echo("N", ang_nervios); echo("R", ang_ranuras); echo("G", giro); cube(1);')
+        n = check.echo_vec(r["echoes"], "N")
+        a = check.echo_vec(r["echoes"], "R")
+        g = check.echo_vec(r["echoes"], "G")[0]
+        self.assertEqual((len(n), len(a)), (3, 3))
+        for x in n:
+            dmin = min(abs((x - y + 180) % 360 - 180) for y in a)
+            self.assertGreaterEqual(dmin, g + 20, (x, a))
 
     def test_columna_seccion(self):
         # a media altura la columna ocupa al menos 30 x 30 (con nervios, algo mas)
@@ -325,6 +404,8 @@ PARED_X = (-(42.5 + 260), 42.5 + 250)
 PARED_Y = 42.5 + 155
 PUERTA_Y = -(42.5 + 65)
 GIRO = 20                 # = giro de params.scad
+PUERTA = (347, 227)       # hueco de la puerta (montaje.scad): ancho x alto
+PUERTA_Z0 = (180 - 227) / 2   # borde inferior del hueco en montaje.scad (bajo el contador)
 CAJA_TAPA = "union(){caja(); tapa();}"
 
 
@@ -358,9 +439,40 @@ class TestMontaje(unittest.TestCase):
                 r = _mont("intersection(){soporte(); hull(){ union(){caja(rail = false); tapa();} "
                           "%s union(){caja(rail = false); tapa();} }}" % mov, {"d_lente": d})
                 self.assertTrue(r["empty"])
+                # Ya suelta, la caja sale recta en -Y por el hueco de la puerta.
+                # Hueco (montaje.scad): 347 de ancho centrado en X sobre el contador;
+                # en vertical se supone que va de debajo del contador (z = -23,5) hasta
+                # el techo. Obstáculos: soporte, contador y la pared de la puerta
+                # (10 mm de grueso en y = PUERTA_Y) con ese hueco.
+                fuera = "translate([0, %s - 10 - 40 - 1, 0])" % PUERTA_Y   # cara +Y de la tapa (y = 40) pasada la pared
+                pared = ("difference(){translate([-400, %s - 10, -40]) cube([800, 10, 220]); "
+                         "translate([-%s, %s - 11, %s]) cube([%s, 12, 180 - (%s) + 1]);}"
+                         % (PUERTA_Y, PUERTA[0] / 2, PUERTA_Y, PUERTA_Z0, PUERTA[0], PUERTA_Z0))
+                # Barrido por partes convexas (un hull de todo rellenaría por encima de la
+                # cara superior hasta la altura del raíl, bajo el bloque del soporte).
+                obst = "union(){soporte(); translate([0, 0, -40]) cylinder(d = 85, h = 40); %s}" % pared
+                cuerpo = "union(){caja(rail = false); tapa();}"
+                rail = "translate([0, 0, z_rail]) lado_macho(largo_rail);"
+                for parte in (cuerpo, rail):
+                    r = _mont("intersection(){%s hull(){%s %s %s %s}}" % (obst, mov, parte, fuera, parte),
+                              {"d_lente": d})
+                    self.assertTrue(r["empty"], parte)
                 r = _mont("%s %s" % (mov, CAJA_TAPA), {"d_lente": d})
-                mn, _ = check.bbox(r["stl_path"])
-                self.assertGreaterEqual(mn[1], -(42.5 + 65 + 60))
+                mn, mx = check.bbox(r["stl_path"])
+                self.assertGreater(mn[0], -PUERTA[0] / 2)
+                self.assertLess(mx[0], PUERTA[0] / 2)
+                self.assertGreater(mn[2], PUERTA_Z0)
+                self.assertLess(mx[2], 180)
+
+    def test_pulsador_clip_libre(self):
+        # el pulsador del clip (material de la caja) no toca el soporte ni encajada
+        # ni apretado ni a lo largo del recorrido de salida
+        for d in (50, 65, 80):
+            with self.subTest(d_lente=d):
+                p = "translate([0, 0, z_rail]) clip_pulsador(largo_rail);"
+                r = _mont("intersection(){soporte(); hull(){%s translate([0, -recorrido - 1, 0]) %s "
+                          "translate([0, 0, -(diente_alto + holgura)]) %s}}" % (p, p, p), {"d_lente": d})
+                self.assertTrue(r["empty"])
 
     def test_no_toca_contador(self):
         for d in (50, 65, 80):
@@ -386,14 +498,21 @@ class TestExport(unittest.TestCase):
     """exportar.sh: 4 STL binarios, cada pieza apoyada en la cama (z mín = 0)."""
 
     @staticmethod
-    def _zmin(path):
+    def _zs(path):
         import struct
         with open(path, "rb") as f:
             data = f.read()
         n = struct.unpack_from("<I", data, 80)[0]
-        zs = [struct.unpack_from("<3f", data, 84 + 50 * i + 12 + 12 * v)[2]
-              for i in range(n) for v in range(3)]
-        return min(zs)
+        return [struct.unpack_from("<3f", data, 84 + 50 * i + 12 + 12 * v)[2]
+                for i in range(n) for v in range(3)]
+
+    @classmethod
+    def _zmin(cls, path):
+        return min(cls._zs(path))
+
+    @classmethod
+    def _zmax(cls, path):
+        return max(cls._zs(path))
 
     def test_exportar(self):
         import os
@@ -408,6 +527,8 @@ class TestExport(unittest.TestCase):
                 self.assertTrue(os.path.isfile(f), nombre)
                 self.assertGreater(os.path.getsize(f), 1024, nombre)
                 self.assertAlmostEqual(self._zmin(f), 0, delta=0.01, msg=nombre)
+            # probeta: el macho va de pie (40 mm de alto), la hembra tumbada
+            self.assertAlmostEqual(self._zmax(os.path.join(out, "probeta.stl")), 40, delta=0.01)
 
 
 if __name__ == "__main__":

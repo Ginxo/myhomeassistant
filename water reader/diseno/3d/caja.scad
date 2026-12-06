@@ -19,7 +19,8 @@
 //     silicona.
 //   - Cara -Y (puerta): pulsador flexible impreso para el botón Pwr del TPL5110 y
 //     un agujero de 3 mm para ajustar su potenciómetro Delay. El clip del raíl
-//     también se suelta desde esta cara.
+//     también se suelta desde esta cara: su lengüeta lleva en la punta, sobre la
+//     cara superior, un pulsador estriado de pulsador_alto mm (rail.scad).
 //   - Cara -X: agujero para un SMA de mampara (antena de 2,4 GHz fuera, cola
 //     u.FL dentro).
 //   - El potenciómetro del MT3608 se ajusta con la tapa quitada, mirando en -Y
@@ -41,7 +42,10 @@
 //     columnas de los tornillos y la pared del LED crecen en vertical; la
 //     ventana, el USB y el SMA quedan como agujeros horizontales pequeños (puente
 //     corto) y la visera es un voladizo de visera_alto mm. La lengüeta del pulsador se
-//     adelgaza por dentro, así que apoya en la cama.
+//     adelgaza por dentro, así que apoya en la cama. La punta de la lengüeta del
+//     clip y su pulsador estriado también nacen de la cama; la cara recta del
+//     diente mira a la cama (voladizo de diente_alto, con un chaflán de sacrificio
+//     de diente_chaflan al pie).
 //     Regla de impresión (la pieza crece en +Y): todo lo de dentro nace de la
 //     pared -Y o sube desde algo ya impreso con voladizos <= 45°: nervios desde
 //     la pared -Y (pared del LED, guías del TPL5110, tope del TP4056, pestañas y

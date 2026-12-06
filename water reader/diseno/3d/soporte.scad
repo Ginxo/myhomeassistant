@@ -1,5 +1,11 @@
 // Soporte de techo del lector de agua: placa con 3 ranuras en arco, columna
 // con nervios y, abajo, el lado hembra del raíl (rail.scad).
+// Ranuras a ang_ranuras (30/150/270°), fuera de la planta del bloque del raíl:
+// bajo cada una sube recto un destornillador (test_ranuras_paso_herramienta).
+// La de 270° queda delante de la boca, en el hueco de acceso al clip (es paso
+// de herramienta, no material). Nervios a ang_nervios (90/210/330°), entre ranuras.
+// Sin rebaje para la cabeza: tornillo 4 x 40 de cabeza alomada + arandela
+// DIN 9021 M4 (Ø12) contra la cara inferior plana de la placa.
 // Coordenadas del mundo (mm): origen en el centro del cristal, Z arriba, techo en
 // z = h_techo (cara superior de la placa). El marco local del raíl se coloca con
 // translate([0, 0, z_rail]) y nada más: el raíl queda centrado sobre el eje de la lente.
@@ -17,8 +23,6 @@ col = 30;                 // lado de la sección de la columna (mínimo 30)
 nervio_t = 4;             // grosor de los nervios
 nervio_alto = 35;         // alto de los nervios bajo la placa
 nervio_r = 34;            // alcance radial de los nervios en la placa
-cabeza_d = 8.5;           // cabeza del tornillo de 4 mm (+ holgura)
-cabeza_bajo = 3;          // material que queda bajo la cabeza (ver ranuras)
 _ranuras_c = [0, 0];      // centro geométrico de las ranuras (eje Z)
 
 module ranura_arco(r, a0, a1, w, h) {
@@ -34,20 +38,17 @@ module placa_con_ranuras() {
     translate([_ranuras_c[0], _ranuras_c[1], z0])
     difference() {
         translate([-placa[0] / 2, -placa[1] / 2, 0]) cube(placa);
-        for (a = [90, 210, 330]) {
-            // ranura pasante
+        // ranuras pasantes, sin rebaje: la cabeza y la arandela DIN 9021 (Ø arandela_d)
+        // apoyan en la cara inferior plana, con todo el grueso de la placa debajo
+        for (a = ang_ranuras)
             translate([0, 0, -1]) rotate(a - giro)
                 ranura_arco(r_ranuras, 0, 2 * giro, ancho_ranura, placa[2] + 2);
-            // rebaje desde abajo: el techo queda arriba; sobran cabeza_bajo mm de material
-            translate([0, 0, -1]) rotate(a - giro)
-                ranura_arco(r_ranuras, 0, 2 * giro, cabeza_d, placa[2] - cabeza_bajo + 1);
-        }
     }
 }
 
 module nervios() {
     zt = h_techo - placa[2];
-    for (a = [30, 150, 270]) rotate(a)
+    for (a = ang_nervios) rotate(a)
         translate([0, nervio_t / 2, 0]) rotate([90, 0, 0]) linear_extrude(height = nervio_t)
             polygon([[0, zt + 0.5], [nervio_r, zt + 0.5], [nervio_r, zt],
                      [col / 2, zt - nervio_alto], [0, zt - nervio_alto]]);
@@ -67,6 +68,7 @@ module transicion(zb) {
 
 module soporte() {
     echo("RANURAS_CENTRO", _ranuras_c);
+    echo("RANURAS_ANG", ang_ranuras);
     echo("Z_RAIL", z_rail);
     zb = z_rail + rail_alto + holgura + rail_techo;   // cara superior del bloque hembra
     translate([0, 0, z_rail]) lado_hembra(largo_rail);
