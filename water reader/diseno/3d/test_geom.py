@@ -297,5 +297,74 @@ class TestFantasmas(unittest.TestCase):
         self.assertTrue(r["empty"])
 
 
+def _mont(top, defs=None):
+    src = ("include <%s/caja.scad>\ninclude <%s/soporte.scad>\n%s\n" % (check.HERE, check.HERE, top))
+    d = {"_caja_solo": False, "_soporte_solo": False}
+    d.update(defs or {})
+    return check.render(src, d)
+
+
+# Hornacina (desde el borde del contador, radio 42,5)
+PARED_X = (-(42.5 + 260), 42.5 + 250)
+PARED_Y = 42.5 + 155
+PUERTA_Y = -(42.5 + 65)
+GIRO = 20                 # = giro de params.scad
+CAJA_TAPA = "union(){caja(); tapa();}"
+
+
+class TestMontaje(unittest.TestCase):
+    def test_montaje_scad(self):
+        r = check.render("montaje.scad")
+        self.assertFalse(r["empty"])
+        mn, mx = check.bbox(r["stl_path"])
+        self.assertLess(mn[2], 0)            # el contador baja de z = 0
+        self.assertAlmostEqual(mx[2], 180, places=2)
+
+    def test_encajada_no_choca(self):
+        for d in (50, 65, 80):
+            with self.subTest(d_lente=d):
+                r = _mont("intersection(){soporte(); %s}" % CAJA_TAPA, {"d_lente": d})
+                self.assertTrue(r["empty"])
+
+    def test_al_reves_choca(self):
+        for d in (50, 65, 80):
+            with self.subTest(d_lente=d):
+                r = _mont("intersection(){soporte(); rotate([0, 0, 180]) %s}" % CAJA_TAPA, {"d_lente": d})
+                self.assertFalse(r["empty"])
+
+    def test_sale_hacia_puerta(self):
+        mov = "translate([0, -recorrido - 1, 0])"
+        for d in (50, 65, 80):
+            with self.subTest(d_lente=d):
+                r = _mont("intersection(){soporte(); %s %s}" % (mov, CAJA_TAPA), {"d_lente": d})
+                self.assertTrue(r["empty"])
+                # barrido del cuerpo sin raíl ni clip: solo puede tocar el soporte por el raíl
+                r = _mont("intersection(){soporte(); hull(){ union(){caja(rail = false); tapa();} "
+                          "%s union(){caja(rail = false); tapa();} }}" % mov, {"d_lente": d})
+                self.assertTrue(r["empty"])
+                r = _mont("%s %s" % (mov, CAJA_TAPA), {"d_lente": d})
+                mn, _ = check.bbox(r["stl_path"])
+                self.assertGreaterEqual(mn[1], -(42.5 + 65 + 60))
+
+    def test_no_toca_contador(self):
+        for d in (50, 65, 80):
+            with self.subTest(d_lente=d):
+                r = _mont(CAJA_TAPA, {"d_lente": d})
+                mn, _ = check.bbox(r["stl_path"])
+                self.assertGreater(mn[2], 0)
+
+    def test_cabe_en_hornacina(self):
+        for d in (50, 65, 80):
+            for ang in (0, GIRO, -GIRO):
+                with self.subTest(d_lente=d, giro=ang):
+                    r = _mont("rotate([0, 0, %s]) union(){soporte(); %s}" % (ang, CAJA_TAPA), {"d_lente": d})
+                    mn, mx = check.bbox(r["stl_path"])
+                    self.assertGreater(mn[0], PARED_X[0])
+                    self.assertLess(mx[0], PARED_X[1])
+                    self.assertLess(mx[1], PARED_Y)
+                    self.assertGreater(mn[1], PUERTA_Y)
+                    self.assertLessEqual(mx[2], 180 + 1e-6)
+
+
 if __name__ == "__main__":
     unittest.main()
