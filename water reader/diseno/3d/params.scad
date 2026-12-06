@@ -12,7 +12,31 @@ giro = 20;              // recorrido de giro de la placa: +-giro grados
 caja_max = [120, 70, 50];   // tamaño máximo de la caja (paso por la puerta)
 pared = 2.4;               // grosor de pared
 holgura = 0.3;             // holgura de ajuste entre piezas
-// recorrido: lo fija la Tarea 1
+
+// Raíl en cola de milano y clip (Tarea 1; módulos en rail.scad).
+// Marco local: z = 0 es la cara superior de la caja, X cruza el raíl, la caja
+// entra en +Y y sale en -Y (hacia la puerta).
+largo_rail = 60;           // largo del raíl macho; la cara -Y de la caja queda en y = -largo_rail/2
+rail_ancho = 12;           // ancho del cuello del macho (centrado en x = 0)
+rail_cuello = 1.5;         // alto del cuello recto
+rail_cola = 4;             // alto de la parte en cola de milano
+rail_flanco = 60;          // flanco -X a 60 grados; el +X es vertical (90): perfil asimétrico
+rail_alto = rail_cuello + rail_cola;
+rail_techo = 2.5;          // material del soporte por encima del canal
+rail_pared = 3;            // pared del soporte junto al flanco -X
+rail_tope = 3;             // grosor del tope en +Y
+rail_saliente = 6;         // tramo -Y del macho que queda fuera del canal: ahí se aprieta el clip
+rail_entrada = 1;          // abocinado de la boca del canal
+clip_largo = 30;           // largo libre de la lengüeta (desde la cara -Y de la caja)
+clip_ancho = 5;
+clip_x = rail_ancho / 2 + 2.5;   // borde -X de la lengüeta (va en el lado +X del raíl)
+clip_ranura = 1;           // ranura alrededor de la lengüeta
+clip_hundir = 4;           // hueco bajo la lengüeta para que baje al apretarla
+clip_labio = 2.5;          // material del soporte entre la boca y la muesca
+diente_alto = 1.5;
+diente_largo = 4;
+// Distancia en -Y para sacar la caja: el extremo +Y del macho pasa la boca del canal, más 2 mm.
+recorrido = largo_rail - rail_saliente + 2;
 
 // Componentes (medidas provisionales)
 esp32cam = [40, 27, 12];      // MEDIR
