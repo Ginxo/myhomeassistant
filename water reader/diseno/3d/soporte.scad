@@ -22,9 +22,11 @@ cabeza_bajo = 3;          // material que queda bajo la cabeza (ver ranuras)
 _ranuras_c = [0, 0];      // centro geométrico de las ranuras (eje Z)
 
 module ranura_arco(r, a0, a1, w, h) {
-    // arco de ancho w entre a0 y a1 grados, extruido h
+    // arco de ancho w entre a0 y a1 grados (centros del tornillo), extruido h,
+    // con extremos redondos de diametro w: el tornillo llega a +-giro completo
     rotate_extrude(angle = a1 - a0, $fn = 90)
         translate([r - w / 2, 0]) square([w, h]);
+    for (a = [a0, a1]) rotate(a) translate([r, 0, 0]) cylinder(d = w, h = h, $fn = 32);
 }
 
 module placa_con_ranuras() {

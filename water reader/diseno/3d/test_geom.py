@@ -96,8 +96,8 @@ class TestSoporte(unittest.TestCase):
         self.assertEqual(check.echo_vec(self.r["echoes"], "RANURAS_CENTRO"), [0, 0])
 
     def test_soporte_cabe_en_hueco(self):
-        r = check.render("soporte.scad", {"d_lente": 80},
-                         top='echo("ZR", z_rail); echo("LIM", h_techo - placa[2] - 10);')
+        r = check.render("params.scad", {"d_lente": 80},
+                         top='echo("ZR", z_rail); echo("LIM", h_techo - placa[2] - 10); cube(1);')
         zr = check.echo_vec(r["echoes"], "ZR")[0]
         lim = check.echo_vec(r["echoes"], "LIM")[0]
         self.assertLess(zr, lim)
@@ -106,6 +106,20 @@ class TestSoporte(unittest.TestCase):
         r = check.render("soporte.scad", {"_soporte_solo": False},
                          top="intersection(){soporte(); translate([-60, -100, z_rail]) "
                              "cube([120, 100 + (-largo_rail/2 + rail_saliente) - 0.01, 25]);}")
+        self.assertTrue(r["empty"])
+
+    def test_tornillos_recorrido_completo(self):
+        # vastago d=4 y cabeza (en el rebaje) en los extremos y el centro de cada ranura
+        z0 = 180 - 6
+        tornillos = ""
+        for a in (90, 210, 330):
+            for d in (-20, 0, 20):
+                tornillos += ("rotate(%d) translate([30, 0, 0]) { "
+                              "translate([0, 0, %s]) cylinder(d = 4, h = 6, $fn = 32); "
+                              "translate([0, 0, %s]) cylinder(d = 8.5 - 0.02, h = 3 - 0.01, $fn = 32); } "
+                              % (a + d, z0 + 0.01, z0 + 0.01))
+        r = check.render("soporte.scad", {"_soporte_solo": False},
+                         top="intersection(){soporte(); union(){ %s }}" % tornillos)
         self.assertTrue(r["empty"])
 
     def test_columna_seccion(self):
