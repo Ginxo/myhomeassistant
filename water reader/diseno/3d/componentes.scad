@@ -18,10 +18,11 @@
 //        x=-60                0                          x=60
 //
 // i  componente                 posición (mundo)
-// 0  ESP32-CAM + lente          placa x[-13,27] y[-13.5,13.5] z[d+5,d+17]; lente bajo ella
-// 1  portapilas 18650           x[-38.5,38.5] y[14.5,35.5] sobre el suelo
-// 2  TP4056                     x[31.6,57.6] y[-4,13] sobre el suelo; USB por la cara +X
-// 3  TPL5110 (vertical)         contra la pared -Y, botón Pwr hacia fuera
+// 0  ESP32-CAM + lente          placa x[-13,27] y[-13.5,13.5] z[d+5,d+17]; lente bajo ella;
+//                               sujeta con dos pestañas elásticas en los extremos cortos
+// 1  portapilas 18650 (boca +Y) x[-38.5,38.5] y[16.5,35.5] z[F,F+21]: la celda sale por la tapa
+// 2  TP4056                     x[31.6,57.6] y[-4,13] sobre un apoyo de 1,2, tope en -X; USB por la cara +X
+// 3  TPL5110 (vertical)         de pie contra la pared -Y, en una cuna (topes +Y y guías X); botón Pwr hacia fuera
 // 4  MT3608 (vertical)          contra la pared -Y, arriba; potenciómetro hacia +Y (tapa)
 // 5  C1 1000 uF (de pie)        centro (40, -15)
 // 6  AO3401 (placa adaptadora)  x[-56,-46] y[-18,-8] sobre el suelo
@@ -51,11 +52,14 @@ _C = _z_sup - pared;                      // techo interior
 // --- Posiciones ---
 _lente = [0, 0, _z_inf];                  // punta de la lente, a ras de la cara inferior
 _esp_z0 = _lente[2] + lente_alto;         // cara inferior de la placa ESP32-CAM
-_bat_y0 = _y_boca - 0.5 - portapilas[1];
+_bat_y0 = _y_boca - 0.5 - portapilas[2];   // de lado: la boca mira a +Y
+_toque = 0.05;                            // los apoyos se quedan a esto de su pieza (las pruebas no ven solape)
+_esp_pcb = _esp_z0 + esp32_pcb_z;         // cara superior de la placa de la ESP32-CAM
+tp_elev = 1.2;                            // apoyo bajo el TP4056 (el rebaje del tapón no llega al canto)
 usb_y = 4.5;                              // centro del USB del TP4056 en Y
-_usb_z = _F + tp4056[2] - 1.7;            // centro de la clavija (encima de la placa)
+_usb_z = _F + tp_elev + tp4056[2] - 1.7;            // centro de la clavija (encima de la placa)
 tpl_x = -44;                              // centro del TPL5110 en X
-tpl_z = _F + 13;                          // centro del TPL5110 en Z
+tpl_z = _F + tpl5110[1] / 2 + _toque;     // centro del TPL5110 en Z (de pie en el suelo)
 tpl_boton = [-5, -4];                     // MEDIR: botón Pwr respecto al centro (x, z)
 tpl_pot = [5, 4];                         // MEDIR: potenciómetro Delay respecto al centro (x, z)
 _tpl_y0 = _yi0 + 1.1;                     // deja sitio al pulsador que empuja el botón
@@ -76,12 +80,15 @@ echo("LED_ANGULO", led_angulo);
 
 module fantasma(i) {
     if (i == 0) {          // ESP32-CAM con la lente hacia abajo
-        translate([-esp32_lente_x, -esp32cam[1] / 2, _esp_z0]) cube(esp32cam);
+        translate([-esp32_lente_x, -esp32cam[1] / 2, _esp_z0]) cube([esp32cam[0], esp32cam[1], esp32_pcb_z]);
+        // pines y tarjeta SD: dejan libres 3 mm de cada extremo corto para las pestañas
+        translate([-esp32_lente_x + 3, -esp32cam[1] / 2, _esp_pcb])
+            cube([esp32cam[0] - 6, esp32cam[1], esp32cam[2] - esp32_pcb_z]);
         translate(_lente) cylinder(d = lente_d, h = lente_alto, $fn = 32);
     } else if (i == 1) {   // portapilas 18650
-        translate([-portapilas[0] / 2, _bat_y0, _F]) cube(portapilas);
+        translate([-portapilas[0] / 2, _bat_y0, _F]) cube([portapilas[0], portapilas[2], portapilas[1]]);
     } else if (i == 2) {   // TP4056, USB contra la pared +X
-        translate([_x_in - tp4056[0], usb_y - tp4056[1] / 2, _F]) cube(tp4056);
+        translate([_x_in - tp4056[0], usb_y - tp4056[1] / 2, _F + tp_elev]) cube(tp4056);
     } else if (i == 3) {   // TPL5110 de canto, componentes hacia la pared -Y
         translate([tpl_x - tpl5110[0] / 2, _tpl_y0, tpl_z - tpl5110[1] / 2])
             cube([tpl5110[0], tpl5110[2], tpl5110[1]]);
@@ -101,6 +108,12 @@ module fantasma(i) {
         translate([-_x_in, sma[0], sma[1]]) rotate([0, 90, 0])
             cylinder(d = sma_dentro[0], h = sma_dentro[1], $fn = 32);
     }
+}
+
+// la celda dentro del portapilas (para comprobar que sale en +Y por la boca)
+module celda_18650() {
+    translate([-celda[1] / 2, _bat_y0 + portapilas[2] / 2, _F + portapilas[1] / 2]) rotate([0, 90, 0])
+        cylinder(d = celda[0], h = celda[1], $fn = 48);
 }
 
 module fantasmas() {

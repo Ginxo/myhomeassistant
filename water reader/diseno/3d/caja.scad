@@ -25,11 +25,23 @@
 //   - El potenciómetro del MT3608 se ajusta con la tapa quitada, mirando en -Y
 //     por encima del portapilas.
 //
+// Por dentro:
+//   - ESP32-CAM sobre 4 apoyos, sujeta por dos pestañas elásticas con rampa en
+//     los extremos cortos (X y Z) y guías en los cantos largos (Y): la lente no
+//     se mueve de la ventana al quitar y poner la caja.
+//   - TPL5110 de pie en una cuna: la pared -Y delante, dos topes detrás y dos
+//     guías a los lados.
+//   - TP4056 sobre un apoyo de tp_elev mm, con un tope en -X contra el empuje
+//     de la clavija.
+//   - Portapilas de lado, con la boca hacia +Y: la celda entra y sale por la
+//     boca de la tapa.
+//
 // Impresión:
 //   - Cuerpo sobre su cara -Y (pieza = "caja"): el raíl, las paredes, las
 //     columnas de los tornillos y la pared del LED crecen en vertical; la
 //     ventana, el USB y el SMA quedan como agujeros horizontales pequeños (puente
-//     corto) y la visera es un voladizo de visera_alto mm.
+//     corto) y la visera es un voladizo de visera_alto mm. La lengüeta del pulsador se
+//     adelgaza por dentro, así que apoya en la cama.
 //   - Tapa plana, con la cara exterior en la cama (pieza = "tapa").
 //
 // Solo: openscad caja.scad (montaje con los fantasmas en gris). Para exportar:
@@ -54,7 +66,6 @@ _led_luz = 16;                // Ø del paso de luz del LED
 _pared_led = [-19, 1.6, 13, 15];   // x, grueso, y final, alto sobre el suelo
 _flex = [6, 10, 0.8, 1.2];    // pulsador: ancho, largo, ranura, grueso de la lengüeta
 _tapon = [2, 1.2];            // rebaje del tapón del USB: borde, hondo
-_toque = 0.05;                // los apoyos se quedan a esto de su pieza (las pruebas no ven solape)
 
 function _torn() = [for (sx = [-1, 1], z = [_F + torn_off, _C - torn_off])
                         [sx * (_x_in - torn_off), z]];
@@ -90,9 +101,45 @@ module estructura_interior() {
             cylinder(d = led_estrella_d + 2, h = 30, $fn = 48);
         translate([-caja_max[0] / 2, _y_cara, _F - 0.01]) cube([caja_max[0], caja_max[1], alto_caja]);
     }
-    // saliente del pulsador flexible que aprieta el botón Pwr
-    translate([_boton()[0], _yi0 - 0.01, _boton()[1]]) rotate([-90, 0, 0])
-        cylinder(d = 3, h = _tpl_y0 - _yi0 + 0.01 - _toque, $fn = 24);
+    pulsador_saliente();
+    // cuna del TPL5110: dos topes detrás (+Y) y dos guías a los lados; la
+    // placa queda entre la pared -Y (saliente del pulsador) y los topes
+    _ty1 = _tpl_y0 + tpl5110[2];
+    for (x = [tpl_x - tpl5110[0] / 2, tpl_x + tpl5110[0] / 2 - 4])
+        translate([x, _ty1 + _toque, _F - 0.01]) cube([4, 1.6, 8]);
+    for (x = [tpl_x - tpl5110[0] / 2 - _toque - 1.6, tpl_x + tpl5110[0] / 2 + _toque])
+        translate([x, _yi0 - 0.01, _F - 0.01]) cube([1.6, _ty1 + _toque + 1.6 - _yi0 + 0.01, 8]);
+    // TP4056: apoyo y tope contra el empuje de la clavija (-X)
+    _tx0 = _x_in - tp4056[0];
+    translate([_tx0 + 2, usb_y - tp4056[1] / 2 + 1, _F - 0.01])
+        cube([tp4056[0] - 4, tp4056[1] - 2, tp_elev - _toque + 0.01]);
+    translate([_tx0 - _toque - 1.6, usb_y - tp4056[1] / 2, _F - 0.01])
+        cube([1.6, tp4056[1], tp_elev + 3]);
+    // ESP32-CAM: pestañas elásticas en los extremos cortos (sujetan en X y Z,
+    // con rampa para meter la placa a presión) y guías en los cantos largos (Y)
+    _ex = [-esp32_lente_x, -esp32_lente_x + esp32cam[0]];
+    for (k = [0, 1]) {
+        s = k == 0 ? -1 : 1;
+        xo = _ex[k] + s * _toque;                  // cara de la pestaña junto a la placa
+        x0 = min(xo, xo + s * 1.6);
+        translate([x0, -4, _F - 0.01]) cube([1.6, 8, _esp_pcb + _toque + 1.5 - _F + 0.01]);
+        hull() {
+            translate([min(xo + s * 1.6, _ex[k] - s * 2.5), -4, _esp_pcb + _toque])
+                cube([abs(1.6 + 2.5 + _toque), 8, 0.4]);
+            translate([x0, -4, _esp_pcb + _toque + 1.5]) cube([1.6, 8, 0.01]);
+        }
+    }
+    for (x = [_ex[0] + 1, _ex[1] - 5], s = [-1, 1])
+        translate([x, s > 0 ? esp32cam[1] / 2 + _toque : -esp32cam[1] / 2 - _toque - 1.6, _F - 0.01])
+            cube([4, 1.6, _esp_pcb - _F + 0.01]);
+}
+
+// saliente del pulsador flexible que aprieta el botón Pwr; nace en la cara
+// interior de la lengüeta, que se adelgaza desde dentro
+module pulsador_saliente() {
+    y0 = _yi0 - (pared - _flex[3]);
+    translate([_boton()[0], y0 - 0.01, _boton()[1]]) rotate([-90, 0, 0])
+        cylinder(d = 3, h = _tpl_y0 - y0 + 0.01 - _toque, $fn = 24);
 }
 
 module huecos() {
@@ -121,8 +168,9 @@ module huecos() {
         translate([b[0] - _flex[0] / 2, _y_cara - 2, b[1] - 2])
             cube([_flex[0], pared + 3, _flex[1] + 1]);
     }
-    translate([b[0] - _flex[0] / 2, _y_cara - 1, b[1] - 2])
-        cube([_flex[0], 1 + pared - _flex[3], _flex[1]]);
+    // adelgazada desde dentro: la cara exterior de la lengüeta apoya en la cama
+    translate([b[0] - _flex[0] / 2, _y_cara + _flex[3], b[1] - 2])
+        cube([_flex[0], pared - _flex[3] + 0.01, _flex[1]]);
     // potenciómetro Delay del TPL5110 (cara -Y)
     translate([tpl_x + tpl_pot[0], _y_cara - 1, tpl_z + tpl_pot[1]]) rotate([-90, 0, 0])
         cylinder(d = 3, h = pared + 1.01, $fn = 24);
@@ -154,6 +202,7 @@ module cuerpo() {
         }
         huecos();
     }
+    pulsador_saliente();
 }
 
 module caja(rail = true) {

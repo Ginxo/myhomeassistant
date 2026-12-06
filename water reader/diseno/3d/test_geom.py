@@ -204,6 +204,37 @@ class TestCaja(unittest.TestCase):
             with self.subTest(k):
                 self.assertTrue(_caja("intersection(){caja(); %s}" % v)["empty"])
 
+    def test_rebaje_usb_no_corta_el_canto(self):
+        # franja de 0,8 mm sobre el canto inferior de la cara +X: macizo
+        r = _caja("difference(){translate([caja_max[0] / 2 - 0.5, -29, _z_inf + 0.01]) "
+                  "cube([0.49, 64, 0.78]); caja();}")
+        self.assertTrue(r["empty"])
+
+    def test_celda_sale_por_la_tapa(self):
+        self.assertTrue(_caja("difference(){celda_18650(); fantasma(1);}")["empty"])
+        barrido = "hull(){celda_18650(); translate([0, 40, 0]) celda_18650();}"
+        otros = " ".join("fantasma(%d);" % i for i in range(10) if i != 1)
+        r = _caja("intersection(){union(){caja(); %s} %s}" % (otros, barrido))
+        self.assertTrue(r["empty"])
+
+    def test_pulsador_apoya_en_la_cama(self):
+        # la lengüeta se adelgaza por dentro: su cara exterior (cara -Y, la de
+        # la cama al imprimir) sigue maciza
+        r = _caja("difference(){translate([_boton()[0] - 2.5, -largo_rail / 2 + 0.01, _boton()[1] - 1.5]) "
+                  "cube([5, 1.1, 8]); caja();}")
+        self.assertTrue(r["empty"])
+
+    def test_sujeciones(self):
+        # movida 0,2 mm en cada sentido, la pieza choca con su sujeción
+        casos = {0: ["[0.2,0,0]", "[-0.2,0,0]", "[0,0.2,0]", "[0,-0.2,0]", "[0,0,0.2]", "[0,0,-0.2]"],
+                 2: ["[-0.2,0,0]", "[0,0,-0.2]"],
+                 3: ["[0,0.2,0]", "[0,-0.2,0]", "[0.2,0,0]", "[-0.2,0,0]"]}
+        for i, movs in casos.items():
+            for m in movs:
+                with self.subTest(i=i, m=m):
+                    r = _caja("intersection(){caja(); translate(%s) fantasma(%d);}" % (m, i))
+                    self.assertFalse(r["empty"])
+
 
 class TestFantasmas(unittest.TestCase):
     @classmethod
