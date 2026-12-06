@@ -1,0 +1,100 @@
+
+  <section>
+    <h2>Resumen por placa</h2>
+    <p>Lo mismo que los cuatro pasos, ordenado por pin. Sirve para repasar el montaje cuando hayas terminado.</p>
+    <div class="pins">
+      <div>
+        <h3>U2 · TPL5110</h3>
+        <div class="tbl scroll"><table>
+          <thead><tr><th>Pin</th><th>Va a</th><th>Cable</th></tr></thead>
+          <tbody>
+            <tr><td class="pin">VDD</td><td>Tira +</td><td>5</td></tr>
+            <tr><td class="pin">GND</td><td>Tira −</td><td>6</td></tr>
+            <tr><td class="pin">DRV</td><td>VIN+ del MT3608, y R2 para medir la batería</td><td>7, 14</td></tr>
+            <tr><td class="pin">Done</td><td>IO13 de la cámara, y R1 a la tira −</td><td>12, 13</td></tr>
+            <tr><td class="pin">Delay</td><td><b>Nada</b></td><td>—</td></tr>
+            <tr><td class="pin">LED Enable</td><td>Puente de la cara de abajo: <b>cortarlo</b></td><td>—</td></tr>
+          </tbody>
+        </table></div>
+        <h3>U1 · TP4056 y U3 · MT3608</h3>
+        <div class="tbl scroll"><table>
+          <thead><tr><th>Pin</th><th>Va a</th><th>Cable</th></tr></thead>
+          <tbody>
+            <tr><td class="pin">B+ / B−</td><td>+ y − del portapilas</td><td>1, 2</td></tr>
+            <tr><td class="pin">OUT+ / OUT−</td><td>Tira + y tira −</td><td>3, 4</td></tr>
+            <tr><td class="pin">VIN+</td><td>DRV del TPL5110</td><td>7</td></tr>
+            <tr><td class="pin">VIN−</td><td>Tira −</td><td>8</td></tr>
+            <tr><td class="pin">VOUT+</td><td>5V de la cámara (ajustado a <b>5,0 V</b>)</td><td>9</td></tr>
+            <tr><td class="pin">VOUT−</td><td>Tira −</td><td>10</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div>
+        <h3>U4 · ESP32-CAM</h3>
+        <div class="tbl scroll"><table>
+          <thead><tr><th>Pin</th><th>Va a</th><th>Cable</th></tr></thead>
+          <tbody>
+            <tr><td class="pin">5V</td><td>VOUT+ del MT3608, con C1 al lado</td><td>9, 11</td></tr>
+            <tr><td class="pin">GND</td><td>Tira − (el GND junto a 5V)</td><td>10</td></tr>
+            <tr><td class="pin">IO13</td><td>Done del TPL5110: «ya he terminado, apágame»</td><td>12</td></tr>
+            <tr><td class="pin">IO14</td><td>Unión de R2 y R3 + 100 nF (mide la batería)</td><td>14, 15</td></tr>
+            <tr><td class="pin">3V3</td><td>Pata S de Q1 y R5 (alimenta el LED)</td><td>16</td></tr>
+            <tr><td class="pin">IO2</td><td>R4 → pata G de Q1 (a nivel bajo enciende el LED)</td><td>17</td></tr>
+            <tr><td class="pin">IO12</td><td><b>Nada</b>: si recibe tensión al arrancar, la placa no arranca</td><td>—</td></tr>
+            <tr><td class="pin">IO4, IO16</td><td><b>Nada</b>: IO4 es el flash blanco de la placa e IO16 lo usa la memoria</td><td>—</td></tr>
+            <tr><td class="pin">IO0, U0T, U0R</td><td>Solo en el programador ESP32-CAM-MB</td><td>—</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Componentes</h2>
+    <div class="legend">
+      <span class="chip have">Tienes</span> ya lo tienes
+      <span class="chip new">Nuevo</span> hay que comprarlo
+      <span class="chip test">Según prueba</span> depende de la prueba
+    </div>
+    <div class="tbl scroll"><table>
+      <thead><tr><th>Ref.</th><th>Componente</th><th style="text-align:right">Cant.</th><th>Para qué / notas</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr class="group"><td colspan="5">Alimentación · pasos 1 y 2</td></tr>
+        <tr><td class="ref">—</td><td>Celda 18650 Li-ion 3000–3500 mAh, de marca<span class="n">Samsung 35E, LG MJ1, Molicel…</span></td><td class="qty">1</td><td>Da para más de un año. Se carga en su sitio por el USB del TP4056.</td><td><span class="chip new">Nuevo</span></td></tr>
+        <tr><td class="ref">—</td><td>Portapilas 1× 18650</td><td class="qty">1</td><td></td><td><span class="chip new">Nuevo</span></td></tr>
+        <tr><td class="ref">U1</td><td>Módulo TP4056 con protección (DW01A + 8205A)</td><td class="qty">1</td><td>Carga por USB y corta si la batería baja demasiado o hay un cortocircuito</td><td><span class="chip have">Tienes</span></td></tr>
+        <tr><td class="ref">U2</td><td>Módulo temporizador TPL5110 (clon de Adafruit)</td><td class="qty">1</td><td>Enciende la cámara cada cierto tiempo (1 s a 2 h) y la apaga cuando acaba</td><td><span class="chip have">Tienes</span></td></tr>
+        <tr><td class="ref">U3</td><td>Módulo elevador MT3608</td><td class="qty">1</td><td>Ajustado a 5,0 V antes de conectar la cámara</td><td><span class="chip have">Tienes</span></td></tr>
+
+        <tr class="group"><td colspan="5">Cámara · paso 3</td></tr>
+        <tr><td class="ref">U4</td><td>ESP32-CAM AI-Thinker + programador ESP32-CAM-MB</td><td class="qty">1</td><td>Sobre tira de pines hembra, para poder sacarla y programarla</td><td><span class="chip have">Tienes</span></td></tr>
+        <tr><td class="ref">C1</td><td>Condensador electrolítico 1000 µF 10 V</td><td class="qty">1</td><td>Junto al pin 5V de la cámara</td><td><span class="chip have">Tienes</span></td></tr>
+        <tr><td class="ref">R1</td><td>Resistencia 100 kΩ</td><td class="qty">1</td><td>Mantiene Done a nivel bajo mientras la cámara arranca</td><td><span class="chip have">Tienes</span></td></tr>
+        <tr><td class="ref">—</td><td>Antena 2,4 GHz + latiguillo u.FL (IPEX) a RP-SMA</td><td class="qty">1</td><td>Fuera de la tapa de hierro o en su borde</td><td><span class="chip new">Nuevo</span></td></tr>
+        <tr><td class="ref">—</td><td>Lente OV2640 160°, 850 nm, cable de 75 mm</td><td class="qty">1</td><td>La prueba dirá si deforma los rodillos de los extremos</td><td><span class="chip test">Según prueba</span></td></tr>
+
+        <tr class="group"><td colspan="5">Batería y luz · paso 4</td></tr>
+        <tr><td class="ref">R2, R3</td><td>Resistencia 100 kΩ (mejor al 1 %)</td><td class="qty">2</td><td>Para medir la batería</td><td><span class="chip have">Tienes</span></td></tr>
+        <tr><td class="ref">C2</td><td>Condensador cerámico 100 nF («104»)</td><td class="qty">1</td><td>En IO14, estabiliza la medida</td><td><span class="chip have">Tienes</span></td></tr>
+        <tr><td class="ref">Q1</td><td>Transistor AO3401 (canal P) + placa adaptadora SOT-23</td><td class="qty">1</td><td>Enciende el LED. La placa adaptadora, si no la tienes, es lo único nuevo.</td><td><span class="chip have">Tienes</span></td></tr>
+        <tr><td class="ref">R4, R5</td><td>Resistencias 220 Ω y 10 kΩ</td><td class="qty">1+1</td><td></td><td><span class="chip have">Tienes</span></td></tr>
+        <tr><td class="ref">R6</td><td>Resistencia 18 Ω ½ W<span class="n">o dos de 39 Ω en paralelo</span></td><td class="qty">1</td><td>Limita el LED a unos 100 mA</td><td><span class="chip new">Nuevo</span></td></tr>
+        <tr><td class="ref">LED1</td><td>LED 3 W 850 nm 120° en estrella de aluminio</td><td class="qty">1</td><td>Inclinado unos 45° respecto al cristal. La prueba decide si infrarrojo o blanco.</td><td><span class="chip test">Según prueba</span></td></tr>
+
+        <tr class="group"><td colspan="5">Montaje</td></tr>
+        <tr><td class="ref">—</td><td>Placa perforada, tiras de pines hembra, cable fino de colores (24–26 AWG)</td><td class="qty">1</td><td>Usa los mismos colores que el dibujo; ayuda mucho al revisar</td><td><span class="chip new">Nuevo</span></td></tr>
+        <tr><td class="ref">—</td><td>Caja impresa en 3D a medida, con soporte de cámara y bolsita de gel de sílice</td><td class="qty">1</td><td>La diseñaremos cuando la prueba fije la distancia al cristal</td><td><span class="chip test">Según prueba</span></td></tr>
+      </tbody>
+    </table></div>
+    <p>Ya no hacen falta el ESP32-C3, el BMS aparte, la segunda celda ni el portapilas doble, el diodo SS14, el AO3400A ni los LED SFH 4545.</p>
+  </section>
+
+  <section>
+    <h2>Antes de cerrar la caja</h2>
+    <ol class="checks">
+      <li><b>Consumo en reposo.</b> Con la cámara apagada, pon el multímetro (en µA) en serie con la celda. Lo normal es <span class="budget">menos de 10 µA</span>. Si es mucho más, revisa el puente LED Enable del TPL5110.</li>
+      <li><b>Cámara apagada de verdad.</b> Entre lectura y lectura, el cable naranja (DRV del TPL5110) debe marcar 0 V.</li>
+      <li><b>Arranque con la batería baja.</b> Si tienes una fuente regulable, ponla a 3,2 V en lugar de la celda: la cámara debe arrancar y conectarse al Wi-Fi sin reiniciarse.</li>
+    </ol>
+  </section>
+</div>
