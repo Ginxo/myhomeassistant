@@ -224,6 +224,40 @@ class TestCaja(unittest.TestCase):
                   "cube([5, 1.1, 8]); caja();}")
         self.assertTrue(r["empty"])
 
+    def test_imprimible_desde_la_pared(self):
+        # La caja se imprime sobre su cara -Y. Cada nervio o pestaña interior debe
+        # ser macizo sin cortes desde dentro de la pared -Y hasta su punta, así
+        # que ninguna capa queda en el aire.
+        def caja_(x0, x1, y0, y1, z0, z1):
+            return "translate([%s, %s, %s]) cube([(%s) - (%s), (%s) - (%s), (%s) - (%s)]);" % (
+                x0, y0, z0, x1, x0, y1, y0, z1, z0)
+        tg0 = "(tpl_x - tpl5110[0] / 2 - _toque - 1.6)"
+        tg1 = "(tpl_x + tpl5110[0] / 2 + _toque)"
+        ty1 = "(_tpl_y0 + tpl5110[2] + _toque)"
+        txs = "(_x_in - tp4056[0] - _toque)"
+        sondas = {
+            "pestaña izq": caja_("_pest_xo(0) - pest_t + 0.1", "_pest_xo(0) - 0.1", -29.5, "_pest_y1 - 0.1",
+                                 "_pest_z0 + 0.1", "_pest_z1 - 0.1"),
+            "pestaña der": caja_("_pest_xo(1) + 0.1", "_pest_xo(1) + pest_t - 0.1", -29.5, "_pest_y1 - 0.1",
+                                 "_pest_z0 + 0.1", "_pest_z1 - 0.1"),
+            "guía -Y izq": caja_("-esp32_lente_x + 1.1", "-esp32_lente_x + 4.9", -29.5,
+                                 "-esp32cam[1] / 2 - _toque - 0.1", "_F + 0.1", "_esp_pcb - 0.1"),
+            "guía -Y der": caja_("-esp32_lente_x + esp32cam[0] - 4.9", "-esp32_lente_x + esp32cam[0] - 1.1",
+                                 -29.5, "-esp32cam[1] / 2 - _toque - 0.1", "_F + 0.1", "_esp_pcb - 0.1"),
+            "TPL guía izq": caja_(tg0 + " + 0.1", tg0 + " + 1.5", -29.5, ty1 + " + 1.5", "_F + 0.1", "_F + 7.9"),
+            "TPL guía der": caja_(tg1 + " + 0.1", tg1 + " + 1.5", -29.5, ty1 + " + 1.5", "_F + 0.1", "_F + 7.9"),
+            "TPL barra": caja_(tg0 + " + 0.1", tg1 + " + 1.5", ty1 + " + 0.1", ty1 + " + 1.5", "_F + 0.1", "_F + 7.9"),
+            "TP4056 tope": caja_(txs + " - 1.5", txs + " - 0.1", -29.5, "usb_y + tp4056[1] / 2 - 0.1",
+                                 "_F + 0.1", "_F + tp_elev + 2.9"),
+        }
+        for k, v in sondas.items():
+            with self.subTest(k):
+                self.assertTrue(_caja("difference(){%s caja();}" % v)["empty"])
+
+    def test_pestanas_deformacion(self):
+        r = _caja("cube(1);")
+        self.assertLessEqual(check.echo_vec(r["echoes"], "PESTANA_DEFORMACION")[0], 0.03)
+
     def test_sujeciones(self):
         # movida 0,2 mm en cada sentido, la pieza choca con su sujeción
         casos = {0: ["[0.2,0,0]", "[-0.2,0,0]", "[0,0.2,0]", "[0,-0.2,0]", "[0,0,0.2]", "[0,0,-0.2]"],

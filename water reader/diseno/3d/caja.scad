@@ -42,6 +42,14 @@
 //     ventana, el USB y el SMA quedan como agujeros horizontales pequeños (puente
 //     corto) y la visera es un voladizo de visera_alto mm. La lengüeta del pulsador se
 //     adelgaza por dentro, así que apoya en la cama.
+//     Regla de impresión (la pieza crece en +Y): todo lo de dentro nace de la
+//     pared -Y o sube desde algo ya impreso con voladizos <= 45°: nervios desde
+//     la pared -Y (pared del LED, guías del TPL5110, tope del TP4056, pestañas y
+//     guías -Y de la ESP32-CAM), cuñas a 45° (guías +Y de la ESP32-CAM, punta de
+//     las columnas de los tornillos, cara -Y de los ganchos). Se aceptan puentes
+//     entre dos apoyos (barra del TPL5110, bolsillo del clip, agujeros) y
+//     voladizos de <= 3 mm (apoyos de la ESP32-CAM, apoyo del TP4056). El asiento
+//     del LED y la visera son superficies curvas como un agujero horizontal.
 //   - Tapa plana, con la cara exterior en la cama (pieza = "tapa").
 //
 // Solo: openscad caja.scad (montaje con los fantasmas en gris). Para exportar:
@@ -66,6 +74,17 @@ _led_luz = 16;                // Ø del paso de luz del LED
 _pared_led = [-19, 1.6, 13, 15];   // x, grueso, y final, alto sobre el suelo
 _flex = [6, 10, 0.8, 1.2];    // pulsador: ancho, largo, ranura, grueso de la lengüeta
 _tapon = [2, 1.2];            // rebaje del tapón del USB: borde, hondo
+// Pestañas de la ESP32-CAM (vigas a lo largo de Y que flectan en X).
+// Deformación al meter la placa = 1,5 * t * gancho / largo^2 (<= 3 % en PETG).
+pest_t = 1.6;
+pest_largo = 14;
+pest_gancho = 1.2;
+_pest_y1 = 6;                         // punta de la pestaña
+_pest_y0 = _pest_y1 - pest_largo;     // raíz (aquí acaba el nervio que sale de la pared -Y)
+_pest_z0 = _esp_pcb - 3;
+_pest_z1 = _esp_pcb + _toque + 1.5;
+function _pest_xo(k) = k == 0 ? -esp32_lente_x - _toque : -esp32_lente_x + esp32cam[0] + _toque;
+echo("PESTANA_DEFORMACION", 1.5 * pest_t * pest_gancho / (pest_largo * pest_largo));
 
 function _torn() = [for (sx = [-1, 1], z = [_F + torn_off, _C - torn_off])
                         [sx * (_x_in - torn_off), z]];
@@ -83,13 +102,15 @@ module estructura_interior() {
     // pared entre el LED y la cámara
     translate([_pared_led[0], _yi0 - 0.01, _F - 0.01])
         cube([_pared_led[1], _pared_led[2] - _yi0, _pared_led[3]]);
-    // columnas de los tornillos de la tapa, unidas a la esquina
+    // columnas de los tornillos de la tapa, unidas a la esquina; por el lado -Y
+    // acaban en punta a 45° hacia la esquina para imprimirse sin soporte
     for (t = _torn()) hull() {
         translate([t[0], _y_boca - torn_largo, t[1]]) rotate([-90, 0, 0])
             cylinder(r = torn_r, h = torn_largo, $fn = 32);
-        translate([t[0] > 0 ? _x_in - 0.49 : -_x_in - 0.01, _y_boca - torn_largo,
-                   t[1] < (_F + _C) / 2 ? _F - 0.01 : _C - 0.49])
-            cube([0.5, torn_largo, 0.5]);
+        for (y = [_y_boca - torn_largo - 10, _y_boca - torn_largo])
+            translate([t[0] > 0 ? _x_in - 0.49 : -_x_in - 0.01, y,
+                       t[1] < (_F + _C) / 2 ? _F - 0.01 : _C - 0.49])
+                cube([0.5, y == _y_boca - torn_largo ? torn_largo : 0.01, 0.5]);
     }
     // apoyos de la ESP32-CAM
     for (x = [-esp32_lente_x + 0.5, -esp32_lente_x + esp32cam[0] - 3.5],
@@ -102,36 +123,49 @@ module estructura_interior() {
         translate([-caja_max[0] / 2, _y_cara, _F - 0.01]) cube([caja_max[0], caja_max[1], alto_caja]);
     }
     pulsador_saliente();
-    // cuna del TPL5110: dos topes detrás (+Y) y dos guías a los lados; la
-    // placa queda entre la pared -Y (saliente del pulsador) y los topes
+    // cuna del TPL5110: dos guías a los lados que salen de la pared -Y y una
+    // barra detrás (+Y) que las une (puente entre las guías, apoyado también en
+    // el suelo); la placa queda entre la pared -Y (saliente del pulsador) y la barra
     _ty1 = _tpl_y0 + tpl5110[2];
-    for (x = [tpl_x - tpl5110[0] / 2, tpl_x + tpl5110[0] / 2 - 4])
-        translate([x, _ty1 + _toque, _F - 0.01]) cube([4, 1.6, 8]);
-    for (x = [tpl_x - tpl5110[0] / 2 - _toque - 1.6, tpl_x + tpl5110[0] / 2 + _toque])
+    _tg = [tpl_x - tpl5110[0] / 2 - _toque - 1.6, tpl_x + tpl5110[0] / 2 + _toque];
+    for (x = _tg)
         translate([x, _yi0 - 0.01, _F - 0.01]) cube([1.6, _ty1 + _toque + 1.6 - _yi0 + 0.01, 8]);
-    // TP4056: apoyo y tope contra el empuje de la clavija (-X)
+    translate([_tg[0], _ty1 + _toque, _F - 0.01]) cube([_tg[1] + 1.6 - _tg[0], 1.6, 8]);
+    // TP4056: apoyo y tope contra el empuje de la clavija (-X); el tope sale de la pared -Y
     _tx0 = _x_in - tp4056[0];
     translate([_tx0 + 2, usb_y - tp4056[1] / 2 + 1, _F - 0.01])
         cube([tp4056[0] - 4, tp4056[1] - 2, tp_elev - _toque + 0.01]);
-    translate([_tx0 - _toque - 1.6, usb_y - tp4056[1] / 2, _F - 0.01])
-        cube([1.6, tp4056[1], tp_elev + 3]);
-    // ESP32-CAM: pestañas elásticas en los extremos cortos (sujetan en X y Z,
-    // con rampa para meter la placa a presión) y guías en los cantos largos (Y)
-    _ex = [-esp32_lente_x, -esp32_lente_x + esp32cam[0]];
+    translate([_tx0 - _toque - 1.6, _yi0 - 0.01, _F - 0.01])
+        cube([1.6, usb_y + tp4056[1] / 2 - _yi0 + 0.01, tp_elev + 3]);
+    // ESP32-CAM: en cada extremo corto, un nervio que sale de la pared -Y y sigue
+    // en +Y como pestaña elástica (viga en voladizo a lo largo de Y, que flecta
+    // en X) con un gancho en la punta: el gancho tiene rampa arriba para meter la
+    // placa a presión y su cara -Y a 45°.
     for (k = [0, 1]) {
-        s = k == 0 ? -1 : 1;
-        xo = _ex[k] + s * _toque;                  // cara de la pestaña junto a la placa
-        x0 = min(xo, xo + s * 1.6);
-        translate([x0, -4, _F - 0.01]) cube([1.6, 8, _esp_pcb + _toque + 1.5 - _F + 0.01]);
+        xo = _pest_xo(k);
+        x0 = k == 0 ? xo - pest_t : xo;
+        gx = k == 0 ? xo : xo - pest_gancho;
+        translate([x0, _yi0 - 0.01, _F - 0.01])
+            cube([pest_t, _pest_y0 - _yi0 + 0.02, _pest_z1 - _F + 0.01]);
+        translate([x0, _pest_y0, _pest_z0]) cube([pest_t, pest_largo, _pest_z1 - _pest_z0]);
         hull() {
-            translate([min(xo + s * 1.6, _ex[k] - s * 2.5), -4, _esp_pcb + _toque])
-                cube([abs(1.6 + 2.5 + _toque), 8, 0.4]);
-            translate([x0, -4, _esp_pcb + _toque + 1.5]) cube([1.6, 8, 0.01]);
+            translate([gx - 0.01, _pest_y1 - 3, _esp_pcb + _toque])
+                cube([pest_gancho + 0.02, 3, 0.3]);
+            translate([xo - 0.01, _pest_y1 - 3 - pest_gancho, _esp_pcb + _toque])
+                cube([0.02, 3 + pest_gancho, _pest_z1 - _esp_pcb - _toque]);
         }
     }
-    for (x = [_ex[0] + 1, _ex[1] - 5], s = [-1, 1])
-        translate([x, s > 0 ? esp32cam[1] / 2 + _toque : -esp32cam[1] / 2 - _toque - 1.6, _F - 0.01])
-            cube([4, 1.6, _esp_pcb - _F + 0.01]);
+    // guías de los cantos largos: en -Y, nervios desde la pared; en +Y, cuñas a
+    // 45° que tocan el canto inferior de la placa
+    _ex = [-esp32_lente_x, -esp32_lente_x + esp32cam[0]];
+    _yc = esp32cam[1] / 2;
+    _ya = _yc + 0.07 - (_esp_z0 - _F);
+    _ye = _bat_y0 - 0.5;
+    for (x = [_ex[0] + 1, _ex[1] - 5]) {
+        translate([x, _yi0 - 0.01, _F - 0.01]) cube([4, -_yc - _toque - _yi0 + 0.01, _esp_pcb - _F + 0.01]);
+        translate([x, 0, 0]) rotate([90, 0, 90]) linear_extrude(height = 4)
+            polygon([[_ya, _F - 0.01], [_ye, _F - 0.01], [_ye, _esp_z0 + _ye - _yc - 0.07]]);
+    }
 }
 
 // saliente del pulsador flexible que aprieta el botón Pwr; nace en la cara
