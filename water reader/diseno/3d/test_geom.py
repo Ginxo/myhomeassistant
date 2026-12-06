@@ -366,5 +366,33 @@ class TestMontaje(unittest.TestCase):
                     self.assertLessEqual(mx[2], 180 + 1e-6)
 
 
+class TestExport(unittest.TestCase):
+    """exportar.sh: 4 STL binarios, cada pieza apoyada en la cama (z mín = 0)."""
+
+    @staticmethod
+    def _zmin(path):
+        import struct
+        with open(path, "rb") as f:
+            data = f.read()
+        n = struct.unpack_from("<I", data, 80)[0]
+        zs = [struct.unpack_from("<3f", data, 84 + 50 * i + 12 + 12 * v)[2]
+              for i in range(n) for v in range(3)]
+        return min(zs)
+
+    def test_exportar(self):
+        import os
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as out:
+            script = os.path.join(check.HERE, "exportar.sh")
+            p = subprocess.run([script, out], capture_output=True, text=True, cwd=tempfile.gettempdir())
+            self.assertEqual(p.returncode, 0, p.stderr)
+            for nombre in ("soporte", "caja", "tapa", "probeta"):
+                f = os.path.join(out, nombre + ".stl")
+                self.assertTrue(os.path.isfile(f), nombre)
+                self.assertGreater(os.path.getsize(f), 1024, nombre)
+                self.assertAlmostEqual(self._zmin(f), 0, delta=0.01, msg=nombre)
+
+
 if __name__ == "__main__":
     unittest.main()
