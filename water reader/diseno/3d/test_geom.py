@@ -92,6 +92,22 @@ class TestSoporte(unittest.TestCase):
         self.assertEqual(zr, 105)   # d_lente 65 + alto_caja 40
         self.assertAlmostEqual(mn[2], zr + 0.3, delta=0.01)   # z_rail + holgura
 
+    def test_sin_voladizos_al_imprimir(self):
+        # Postura de impresion: placa en la cama, columna hacia arriba (z del modelo
+        # decrece al subir). Cada corte tiene que quedar contenido, con margen de
+        # 45 grados (1,05 mm por mm de altura), en el corte 1 mm por debajo en la
+        # impresion (z + 1 en el modelo): sin voladizos planos.
+        top = '''
+        module corte(z) { projection(cut = true) translate([0, 0, -z]) soporte(); }
+        for (z = [z_rail + rail_alto + holgura + rail_techo - 0.5 : 1 : h_techo - placa[2] - 2])
+            linear_extrude(0.1) difference() {
+                corte(z);
+                offset(delta = 1.05) corte(z + 1);
+            }
+        '''
+        r = check.render("soporte.scad", {"_soporte_solo": False}, top=top)
+        self.assertTrue(r["empty"])
+
     def test_ranuras_centradas(self):
         self.assertEqual(check.echo_vec(self.r["echoes"], "RANURAS_CENTRO"), [0, 0])
 

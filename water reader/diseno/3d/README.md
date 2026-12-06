@@ -59,10 +59,10 @@ Capa de 0,2 mm, 4 perímetros, relleno del 30 % en el soporte (en la caja y la t
 
 ### Postura de impresión (la que ya traen los STL)
 
-- **Caja**: apoyada en su cara −Y (la de la puerta). Raíl, paredes y columnas crecen en vertical; ventana, USB y SMA quedan como agujeros horizontales pequeños; la visera es un voladizo de 4 mm. Sin soportes. La lengüeta del clip queda con las capas cruzadas a la flexión: en PETG aguanta bien. La barra del TPL5110 es un puente de unos 25 mm: debe salir bien; si cuelga, bajar velocidad y subir ventilador.
+- **Caja**: apoyada en su cara −Y (la de la puerta). Raíl, paredes y columnas crecen en vertical; ventana, USB y SMA quedan como agujeros horizontales pequeños; la visera es un voladizo de 4 mm. Sin soportes. **Atención a la lengüeta del clip**: con esta postura crece a lo largo de Z (30 mm de largo, 2,4 mm de grosor) y al flexionarla se tira de las capas entre sí, que es el punto débil de la impresión FDM. Imprimir a temperatura alta de PETG (buena adhesión entre capas), poner 100 % de relleno o más perímetros localmente en la lengüeta (modificador en el laminador), probar el clip antes con la probeta y tener una caja de repuesto. La barra del TPL5110 es un puente de unos 25 mm: debe salir bien; si cuelga, bajar velocidad y subir ventilador.
 - **Tapa**: plana, con la cara exterior en la cama. Sin soportes.
-- **Soporte**: del revés, con la placa en la cama y la columna hacia arriba; el canal queda abierto por arriba y la muesca del clip es un hueco que se abre hacia arriba, sin techo. El flanco de 60° de la cola de milano (más tendido que 45°), los nervios (que ensanchan hacia la placa) y el rebaje de las cabezas (ancho sobre la ranura estrecha, que ya está impresa) no tienen voladizos peligrosos: **no necesita soportes**. Mide 80 x 80 x 75 mm.
-- **Probeta**: tal cual (hembra boca abajo, macho con la placa en la cama). Sin soportes.
+- **Soporte**: del revés, con la placa en la cama y la columna hacia arriba; el canal queda abierto por arriba. El bloque del raíl (57 mm en Y) es más largo que la columna (30 mm), así que una transición troncopiramidal a 45° (`transicion()` en `soporte.scad`) lo une a la columna: sin ella, la cara plana del bloque sería un voladizo de hasta 18 mm. El flanco de 60° de la cola de milano, los nervios y el rebaje de las cabezas (ancho sobre la ranura estrecha ya impresa) tampoco tienen voladizos: **no necesita soportes**; lo comprueba `test_sin_voladizos_al_imprimir`. Mide 80 x 80 x 75 mm.
+- **Probeta**: tal cual (hembra con la cara superior del canal en la cama, boca hacia arriba; macho con la placa en la cama). La hembra es un bloque macizo sin partes en voladizo salvo el flanco de 60°, así que no lleva soportes.
 
 ## Montaje de la electrónica (orden)
 
@@ -81,7 +81,7 @@ Capa de 0,2 mm, 4 perímetros, relleno del 30 % en el soporte (en la caja y la t
 ## Instalación
 
 1. Marcar las tres ranuras en el techo, centradas encima del contador.
-2. Taladrar y poner tacos de 6 mm; tornillos de 4 mm con arandela (recomendada: sobre la ranura quedan 3 mm de techo bajo la cabeza).
+2. Taladrar y poner tacos de 6 mm; tornillos de 4 mm; quedan 3 mm de placa entre la cabeza del tornillo y el techo, así que usa arandela.
 3. Apretar solo ligeramente, de modo que la placa pueda girar.
 4. Deslizar la caja por el canal hasta que el clip haga clic.
 5. Hacer una foto y girar la placa (±20°) hasta que los rodillos salgan rectos.

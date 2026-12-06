@@ -53,6 +53,18 @@ module nervios() {
                      [col / 2, zt - nervio_alto], [0, zt - nervio_alto]]);
 }
 
+// Del bloque hembra (mas largo que la columna) a la columna, a <= 45 grados: asi la
+// cara superior plana del bloque no es un voladizo al imprimir con la placa en la cama.
+module transicion(zb) {
+    y0 = _boca(largo_rail);
+    y1 = largo_rail / 2 + holgura + rail_tope;
+    vuelo = max(y1 - col / 2, col / 2 + y0 < 0 ? -(y0 + col / 2) : 0, 0);
+    hull() {
+        translate([_hx0(), y0, zb - 1]) cube([_hx1() - _hx0(), y1 - y0, 1]);
+        translate([-col / 2, -col / 2, zb + ceil(vuelo) + 1]) cube([col, col, 0.01]);
+    }
+}
+
 module soporte() {
     echo("RANURAS_CENTRO", _ranuras_c);
     echo("Z_RAIL", z_rail);
@@ -60,6 +72,7 @@ module soporte() {
     translate([0, 0, z_rail]) lado_hembra(largo_rail);
     // columna: solapa 1 mm con el bloque y con la placa
     translate([-col / 2, -col / 2, zb - 1]) cube([col, col, h_techo - placa[2] - zb + 2]);
+    transicion(zb);
     nervios();
     placa_con_ranuras();
 }
