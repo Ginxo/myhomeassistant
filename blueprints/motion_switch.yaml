@@ -70,6 +70,7 @@ blueprint:
 mode: restart
 max_exceeded: silent
 variables:
+  motion_sensor: !input motion_entity
   switch_off_target: !input switch_off
 triggers:
   trigger: state
@@ -85,11 +86,7 @@ actions:
         target: !input switch_target
       - sequence: !input additional_actions
       - alias: Wait until there is no motion from device
-        wait_for_trigger:
-          trigger: state
-          entity_id: !input motion_entity
-          from: "on"
-          to: "off"
+        wait_template: "{{ is_state(motion_sensor, 'off') }}"
       - alias: Wait the number of seconds that has been set
         delay: !input no_motion_wait
       - alias: Turn off the switch
