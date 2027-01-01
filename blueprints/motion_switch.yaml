@@ -68,7 +68,6 @@ blueprint:
       selector:
         condition: {}
 mode: restart
-max_exceeded: silent
 variables:
   switch_off_target: !input switch_off
 triggers:
