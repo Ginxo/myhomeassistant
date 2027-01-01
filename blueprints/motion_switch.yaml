@@ -1,6 +1,6 @@
 blueprint:
   name: Motion-activated Switch with posible conditions
-  description: Turn on a switch when motion is detected.
+  description: Turn on a switch when motion is detected and turn it off after no motion.
   domain: automation
   source_url: https://github.com/Ginxo/myhomeassistant/blob/main/blueprints/motion_switch.yaml
   author: Enrique Mingorance
@@ -71,39 +71,57 @@ mode: restart
 variables:
   switch_off_target: !input switch_off
 triggers:
-  trigger: state
-  entity_id: !input motion_entity
-  from: "off"
-  to: "on"
+  - alias: Motion or occupancy detected
+    trigger: state
+    entity_id: !input motion_entity
+    from: "off"
+    to: "on"
+    id: motion_on
+  - alias: Motion or occupancy cleared after wait time
+    trigger: state
+    entity_id: !input motion_entity
+    to: "off"
+    for:
+      seconds: !input no_motion_wait
+    id: motion_off
 actions:
-  - if:
-      - condition: !input condition
-    then:
-      - alias: Turn on the switch
-        action: switch.turn_on
-        target: !input switch_target
-      - sequence: !input additional_actions
-      - alias: Wait until there is no motion from device
-        wait_for_trigger:
-          trigger: state
-          entity_id: !input motion_entity
-          from: "on"
-          to: "off"
-      - alias: Wait the number of seconds that has been set
-        delay: !input no_motion_wait
-      - alias: Turn off the switch
-        action: switch.turn_off
-        target: !input switch_target
-      - if:
-          - condition: template
-            value_template: >-
-              {{ switch_off_target.get('entity_id', []) | length > 0 or
-                 switch_off_target.get('device_id', []) | length > 0 or
-                 switch_off_target.get('area_id', []) | length > 0 or
-                 switch_off_target.get('floor_id', []) | length > 0 or
-                 switch_off_target.get('label_id', []) | length > 0 }}
-        then:
-          - alias: Turn off the additional switch
+  - alias: Handle motion detected or cleared event
+    choose:
+      - alias: "Case: Motion detected -> Evaluate conditions and turn ON"
+        conditions:
+          - condition: trigger
+            id: motion_on
+        sequence:
+          - alias: Check user-defined conditions before turning ON
+            if: !input condition
+            then:
+              - alias: Turn on the switch
+                action: switch.turn_on
+                target: !input switch_target
+              - alias: Run additional actions on motion
+                sequence: !input additional_actions
+      - alias: "Case: Motion cleared -> Turn OFF switches"
+        conditions:
+          - condition: trigger
+            id: motion_off
+        sequence:
+          - alias: Turn off the switch
             action: switch.turn_off
-            target: !input switch_off
-      - sequence: !input additional_actions_after
+            target: !input switch_target
+          - alias: Turn off additional switches if configured
+            if:
+              - alias: Check if additional switch_off target is set
+                condition: template
+                value_template: >-
+                  {{ switch_off_target is mapping and (
+                     switch_off_target.get('entity_id', []) | length > 0 or
+                     switch_off_target.get('device_id', []) | length > 0 or
+                     switch_off_target.get('area_id', []) | length > 0 or
+                     switch_off_target.get('floor_id', []) | length > 0 or
+                     switch_off_target.get('label_id', []) | length > 0) }}
+            then:
+              - alias: Turn off the additional switch
+                action: switch.turn_off
+                target: !input switch_off
+          - alias: Run additional actions after turning OFF
+            sequence: !input additional_actions_after
